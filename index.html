@@ -11,59 +11,100 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
 
   <!-- ======================================================================= -->
-  <!-- STAGE 1: INTERVIEW-STYLE QUESTIONNAIRE                                  -->
+  <!-- STAGE 1: INTERACTIVE CARD-BY-CARD INTERVIEW                             -->
   <!-- ======================================================================= -->
-  <div id="stageForm" class="pb-28">
-    <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
-      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div id="brandDot" class="w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-sm text-white" style="background:#FF3B7F;">推</div>
+  <div id="stageForm" class="min-h-screen flex flex-col stage-themed" style="--step-accent:#FF3B7F; --step-accent-2:#FB7185;">
+    <header class="sticky top-0 z-30 border-b border-[var(--border)]/80 bg-[var(--card)]/82 backdrop-blur-md">
+      <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <button id="btnLogoHome" type="button" class="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group">
+          <div id="brandDot" class="w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-sm text-white transition-transform group-hover:scale-105" style="background:linear-gradient(135deg,#FF3B7F,#FB7185);">推</div>
           <div class="min-w-0">
             <h1 id="hdrTitle" class="text-sm sm:text-base font-bold tracking-tight truncate">推し活年度回顧訪談</h1>
-            <p id="hdrSubtitle" class="text-xs text-[var(--muted-foreground)] truncate">答完幾條小問題，幫你剪輯一輯專屬 9:16 追星回顧 Story</p>
+            <p id="hdrSubtitle" class="text-xs text-[var(--muted-foreground)] truncate">回答 7 個小問題，製作專屬 9:16 追星回顧 Story</p>
           </div>
-        </div>
+        </button>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
           <!-- Language Toggle (繁中 / 日本語) -->
-          <div class="flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+          <div class="flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)]/80 p-0.5 text-xs">
             <button type="button" data-lang="zh" class="lang-btn px-2 py-1 rounded-md font-semibold transition cursor-pointer">繁中</button>
             <button type="button" data-lang="ja" class="lang-btn px-2 py-1 rounded-md font-semibold transition cursor-pointer">日本語</button>
           </div>
-          <button id="btnShuffleDemo" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition font-medium cursor-pointer">
+          <button id="btnShuffleDemo" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]/80 hover:bg-[var(--accent)] transition font-medium cursor-pointer">
             換組示範
+          </button>
+          <button id="btnHeaderQuickPlay" type="button" class="hidden text-xs px-2.5 py-1.5 rounded-lg step-btn-primary font-bold hover:opacity-90 transition cursor-pointer">
+            ▶ 播放
           </button>
         </div>
       </div>
     </header>
 
-    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
-      <!-- Intro Interview Greeting -->
-      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
-        <div id="introEyebrow" class="text-xs font-bold text-[var(--primary)] tracking-wide mb-1">YEAR-END OSHI INTERVIEW</div>
-        <h2 id="introHeading" class="text-base sm:text-lg font-extrabold tracking-tight">2026 就快過去，不如一齊回顧你今年嘅推し活？</h2>
-        <p id="introDesc" class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1.5 leading-relaxed">
-          好似同朋友傾偈咁填低你今年嘅追星點滴，答完之後就會即時為你逐頁播返出嚟——到時再慢慢揀你本命嘅應援色同視覺風格，一鍵儲存高清 Story 圖分享！
-        </p>
+    <main class="flex-1 w-full max-w-xl mx-auto px-4 pt-5 pb-28 flex flex-col">
+      <!-- STEP 0: REVIEW-STYLE ANIMATED WELCOME SCREEN -->
+      <section id="welcomeCard" class="my-auto py-4">
+        <div class="welcome-hero-card px-6 py-12 sm:px-10 sm:py-16 text-center space-y-7">
+          <!-- Subtle decorative year watermark -->
+          <div aria-hidden="true" class="pointer-events-none select-none absolute -top-5 left-1/2 -translate-x-1/2 text-[110px] sm:text-[138px] font-black tracking-tighter leading-none opacity-[0.06]" style="color:var(--step-accent);">2026</div>
+
+          <div class="relative z-10 space-y-5">
+            <h2 id="introHeading" class="review-rise-1 text-2xl sm:text-3xl font-black tracking-tight leading-relaxed whitespace-pre-line">2026 快要過去了，
+不如一起回顧你今年的推し活？</h2>
+            <p id="introDesc" class="review-rise-2 text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed max-w-md mx-auto whitespace-pre-line">7 個小問題，
+讓我們為你將今年的追星故事化成圖片，
+逐頁回播。</p>
+          </div>
+
+          <div class="relative z-10 pt-2 flex items-center justify-center">
+            <button id="btnStartInterview" type="button" class="review-rise-3 w-full sm:w-auto px-9 py-3.5 rounded-2xl step-btn-primary font-bold text-sm sm:text-base hover:opacity-92 active:scale-[0.98] transition cursor-pointer">
+              開始回顧 →
+            </button>
+          </div>
+
+          <p id="bottomPrivacyNote" class="relative z-10 review-rise-4 text-xs text-[var(--muted-foreground)] pt-1">
+            所有資料和照片皆於本地處理，不會上傳至網路
+          </p>
+        </div>
+      </section>
+
+      <!-- STEPS 1..7: ONE QUESTION AT A TIME WIZARD -->
+      <div id="wizardContainer" class="hidden space-y-4">
+        <!-- Progress Header -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span id="wizardStepCounter" class="font-bold tabular-nums" style="color:var(--step-accent);">第 1 題 / 共 7 題</span>
+            <span id="bottomSlideSummary" class="text-[var(--muted-foreground)] font-medium truncate">將會剪輯成 8 頁 Story</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--border)]/80 overflow-hidden">
+            <div id="wizardProgressFill" class="h-full rounded-full transition-all duration-300" style="width:14%; background:linear-gradient(90deg,var(--step-accent),var(--step-accent-2));"></div>
+          </div>
+          <!-- Clickable Step Pills -->
+          <div id="quickJumpStrip" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs"></div>
+        </div>
+
+        <!-- Active Single Question Card -->
+        <div id="activeStepHost"></div>
       </div>
-
-      <!-- Quick Jump Strip -->
-      <div id="quickJumpStrip" class="flex items-center gap-2 overflow-x-auto pb-1 text-xs"></div>
-
-      <!-- All Interview Questions -->
-      <div id="allFormSections" class="space-y-4"></div>
     </main>
 
-    <!-- Sticky Bottom Launch Bar -->
-    <div class="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
-      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div id="bottomSlideSummary" class="text-xs font-bold truncate">將會剪輯成 8 頁 9:16 回顧 Story</div>
-          <div id="bottomPrivacyNote" class="text-xs text-[var(--muted-foreground)] truncate">生成後可自由切換視覺風格與本命應援色 · 相片純本地處理</div>
-        </div>
-        <button id="btnLaunchPlayback" type="button" class="shrink-0 px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-xs sm:text-sm shadow-md hover:opacity-92 active:scale-[0.99] transition cursor-pointer">
-          ▶ 準備好啦，開始播放！
+    <!-- Sticky Bottom Stepper Bar (shown during Steps 1..7) -->
+    <div id="wizardBottomBar" class="hidden fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)]/80 bg-[var(--card)]/86 backdrop-blur-md">
+      <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <button id="btnStepPrev" type="button" class="px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]/90 hover:bg-[var(--accent)] text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">
+          ← 上一題
         </button>
+
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="btnSkipStep" type="button" class="hidden px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]/90 hover:bg-[var(--accent)] text-xs font-semibold text-[var(--muted-foreground)] transition cursor-pointer shrink-0">
+            略過此題
+          </button>
+          <button id="btnStepNext" type="button" class="px-5 py-2.5 rounded-xl step-btn-primary font-bold text-xs sm:text-sm hover:opacity-92 active:scale-[0.99] transition cursor-pointer shrink-0">
+            下一題 →
+          </button>
+          <button id="btnLaunchPlayback" type="button" class="hidden px-5 py-2.5 rounded-xl step-btn-primary font-bold text-xs sm:text-sm hover:opacity-92 active:scale-[0.99] transition cursor-pointer shrink-0">
+            ▶ 準備好了，開始播放！
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -127,7 +168,7 @@
         <div id="splashGlow" class="pointer-events-none absolute inset-0 opacity-50"></div>
         <div class="relative z-10 flex flex-col items-center max-w-md w-full">
           <div id="splashBadge" class="px-4 py-1.5 rounded-full text-xs font-black tracking-widest mb-5 text-white shadow-lg" style="background:#FF3B7F;">2026 OSHI WRAP UP</div>
-          <h2 id="splashHeadline" class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-snug reveal-anim">準備好重溫今年的推し活未？</h2>
+          <h2 id="splashHeadline" class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-snug reveal-anim">準備好重溫今年的推し活了嗎？</h2>
           <div class="w-48 h-1.5 rounded-full bg-white/15 overflow-hidden mt-7">
             <div id="splashProgressFill" class="h-full rounded-full bg-white transition-all duration-100" style="width:0%;"></div>
           </div>
@@ -192,7 +233,7 @@
         </button>
       </div>
       <p id="exportStatus" class="text-center text-xs text-white/70 min-h-[18px]">
-        點擊畫面左右切換・長按暫停・上方可隨時換風格同本命色
+        點擊畫面左右切換・長按暫停・上方可隨時更換風格與本命色
       </p>
     </footer>
   </div>
@@ -204,8 +245,8 @@
     <div class="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
       <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <h3 id="cropModalTitle" class="text-sm font-bold truncate">調整相片構圖與焦點</h3>
-          <p id="cropOrientationBadge" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">拖拉相片對準主角，拉動滑桿縮放</p>
+          <h3 id="cropModalTitle" class="text-sm font-bold truncate">調整照片構圖與焦點</h3>
+          <p id="cropOrientationBadge" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">拖曳照片對準主角，拉動滑桿縮放</p>
         </div>
         <button id="btnCropClose" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--accent)] flex items-center justify-center text-sm cursor-pointer shrink-0">✕</button>
       </div>
@@ -224,7 +265,7 @@
           <div class="relative rounded-2xl overflow-hidden border border-[var(--border)] bg-black/90 shadow-inner">
             <canvas id="cropMainCanvas" width="600" height="480" class="block max-w-full max-h-[42vh] cursor-grab active:cursor-grabbing" style="touch-action:none;"></canvas>
             <div id="cropDragHint" class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/60 text-white text-xs whitespace-nowrap">
-              拖拉移動焦點
+              拖曳移動焦點
             </div>
           </div>
         </div>
@@ -245,7 +286,7 @@
         <div id="cropSummarySyncBox" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-3">
           <div class="text-xs space-y-0.5 min-w-0">
             <div id="lblSummarySyncTitle" class="font-bold">總結卡同步對焦預覽</div>
-            <div id="lblSummarySyncDesc" class="text-[var(--muted-foreground)]">最後一頁總結卡會沿用同一個焦點，確保縮圖都唔會切頭或走位。</div>
+            <div id="lblSummarySyncDesc" class="text-[var(--muted-foreground)]">最後一頁總結卡會沿用同一個焦點，確保縮圖不會切頭或跑位。</div>
           </div>
           <canvas id="cropSummaryCanvas" width="160" height="160" class="w-16 h-16 rounded-lg border border-[var(--border)] shrink-0 bg-black"></canvas>
         </div>

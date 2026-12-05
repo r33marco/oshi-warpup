@@ -54,8 +54,8 @@
       opacity: 0.72;
     }
     .input-field:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
+      border-color: var(--step-accent, var(--primary));
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--step-accent, var(--primary)) 20%, transparent);
     }
     .input-field.city-name {
       flex: 1 1 0%;
@@ -112,6 +112,64 @@
       animation: revealPulse 520ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    @keyframes cardStepIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .step-card-anim {
+      animation: cardStepIn 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes riseReveal {
+      0% { opacity: 0; transform: translateY(34px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popUpCta {
+      0% { opacity: 0; transform: translateY(24px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .review-rise-1 {
+      opacity: 0;
+      animation: riseReveal 720ms cubic-bezier(0.22, 1, 0.36, 1) 140ms forwards;
+    }
+    .review-rise-2 {
+      opacity: 0;
+      animation: riseReveal 720ms cubic-bezier(0.22, 1, 0.36, 1) 760ms forwards;
+    }
+    .review-rise-3 {
+      opacity: 0;
+      animation: popUpCta 620ms cubic-bezier(0.22, 1, 0.36, 1) 1380ms forwards;
+    }
+    .review-rise-4 {
+      opacity: 0;
+      animation: riseReveal 540ms cubic-bezier(0.22, 1, 0.36, 1) 1680ms forwards;
+    }
+
+    .stage-themed {
+      background-image:
+        radial-gradient(640px circle at 12% 8%, color-mix(in srgb, var(--step-accent, #FF3B7F) 12%, transparent), transparent 60%),
+        radial-gradient(580px circle at 88% 86%, color-mix(in srgb, var(--step-accent-2, #FB7185) 11%, transparent), transparent 62%);
+    }
+
+    .welcome-hero-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 30px;
+      border: 1px solid color-mix(in srgb, var(--step-accent, #FF3B7F) 24%, var(--border));
+      background:
+        radial-gradient(480px circle at 50% -10%, color-mix(in srgb, var(--step-accent, #FF3B7F) 15%, transparent), transparent 65%),
+        radial-gradient(420px circle at 88% 108%, color-mix(in srgb, var(--step-accent-2, #FB7185) 12%, transparent), transparent 65%),
+        color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 58px -24px color-mix(in srgb, var(--step-accent, #FF3B7F) 26%, transparent);
+    }
+
+    .step-btn-primary {
+      background: linear-gradient(135deg, var(--step-accent, #FF3B7F), var(--step-accent-2, #FB7185));
+      color: #FFFFFF;
+      box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--step-accent, #FF3B7F) 50%, transparent);
+    }
+
     .safe-zone-overlay {
       pointer-events: none;
       position: absolute;
@@ -120,10 +178,25 @@
     }
 
     .section-card {
-      border-radius: 18px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      padding: 18px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      border: 1px solid color-mix(in srgb, var(--step-accent, #FF3B7F) 20%, var(--border));
+      background:
+        radial-gradient(460px circle at 100% 0%, color-mix(in srgb, var(--step-accent, #FF3B7F) 8%, transparent), transparent 58%),
+        color-mix(in srgb, var(--card) 94%, transparent);
+      backdrop-filter: blur(14px);
+      padding: 20px;
+      box-shadow: 0 16px 42px -24px color-mix(in srgb, var(--step-accent, #FF3B7F) 22%, transparent);
+    }
+    .section-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--step-accent, #FF3B7F), var(--step-accent-2, #FB7185));
     }
 
     .toggle-pill {
@@ -137,7 +210,7 @@
       flex-shrink: 0;
     }
     .toggle-pill[data-on="true"] {
-      background: var(--primary);
+      background: var(--step-accent, var(--primary));
     }
     .toggle-pill::after {
       content: "";

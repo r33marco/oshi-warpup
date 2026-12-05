@@ -10,10 +10,11 @@ A client-side, bilingual (**Traditional Chinese / Japanese**) web app that turns
 Instead of feeling like a sterile "image generator with form parameters," the site guides fans through a warm, conversational **Year-End Fandom Interview (年度追星訪談)**, then plays back their year as a **full-screen animated vertical Story sequence** with their chosen **Oshi Color (本命應援色 / 推しカラー)** and visual theme.
 
 ### Two-Stage User Flow
-1. **Stage 1 — Guided Interview Questionnaire (No Spoilers)**
-   - Users answer 7 conversational questions (`Q1`–`Q7`) with optional per-slide toggles so both overseas travelers and local/online fans can customize their deck.
+1. **Stage 1 — Interactive Card-by-Card Interview (No Spoilers)**
+   - Opens with a clean **Welcome Card** (`開始回顧 →`), then steps through `Q1`–`Q7` **one focused card at a time** with a progress bar, clickable jump pills, and one-tap **Skip** buttons on optional slides so it feels like a playful quiz rather than a long survey.
    - Photos are uploaded locally in the browser and immediately framed via an interactive **drag-to-focus & zoom cropper modal**.
    - **Visual style & Oshi Color pickers are intentionally hidden during Stage 1** so users focus on their memories first.
+   - Returning from playback lands directly on the matching question step with a 1-tap `▶ 播放` quick-return header button.
 2. **Stage 2 — Ceremonial Reveal & Animated 9:16 Playback Theater**
    - Clicking **"準備好啦，開始播放！"** triggers a calm **2.5s ceremonial reveal splash** (Oshi-colored ambient glow, title, progress bar, optional skip).
    - Slides auto-play from Slide 1 → Slide 8 with smooth `requestAnimationFrame` Canvas entrance animations (count-up expedition numbers, staggered city ranking bars, Polaroid swing-in, portrait zoom-settle, persona aura burst).
@@ -28,8 +29,8 @@ Instead of feeling like a sterile "image generator with form parameters," the si
 | 4 | `newOshi` | 今年新發現 / 今年の新発見 | Optional | Tilted Polaroid reveal + discovery reason card (no subtitle line) |
 | 5 | `highlight` | 心動一刻 / 胸キュン | Optional | Pure typographic quote poster (`最難忘飯撒` / `循環神曲` / `難忘一句話`) — no photo |
 | 6 | `photo` | 年度神圖 / 今年の1枚 | Optional | Adaptive Photo of the Year showcase (landscape cinema 35mm / square / portrait / blurred contain) |
-| 7 | `persona` | 人格卡 / 推し活タイプ | Optional | Mystery auto-calculated Oshi Persona title & aura emblem + concert buddies (`連番戰友`) |
-| 8 | `summary` | 總結卡 / まとめ | Required | **Option A Layout**: full-width Photo of the Year banner + 1:1 circular Oshi avatar + Top 3 places + Persona + Word of the Year + Next Year Wish |
+| 7 | `persona` | 人格卡 / 推し活タイプ | Optional | Mystery auto-calculated Oshi Persona card with bracketed Word of the Year showcase + Next Year Wish accent card |
+| 8 | `summary` | 總結卡 / まとめ | Required | **Option A Layout (Streamlined)**: full-width 16:9 Photo of the Year banner + 1:1 circular Oshi avatar + New Oshi + Trips/Shows + Top 3 places (no Persona/Word/Wish duplication from Slide 7) |
 
 ### Visual Style System
 All 3 themes dynamically derive harmonious palettes from any user-picked **Oshi Color (推し色)** using HSL color math + WCAG-aware contrast text selection + subtle film-grain texture:
@@ -93,15 +94,15 @@ oshi-wrap-up/
 Follow these non-negotiable product rules in all future iterations:
 
 1. **Zero Copyrighted Brand Wording**: Never use the word `"Spotify"` or `"Wrapped"` trademark phrasing in UI copy, titles, theme names, or exported graphics. Use `OSHI WRAP UP` and generic theme names (`撞色波普` / `ポップウェーブ`).
-2. **Interview Tone, Not Parameter Form**: Keep all questionnaire headings and labels conversational and personal (e.g., `Q1: 我地應該點樣稱呼你？`, `Q4: 今年有無推し新發現？`).
+2. **Interview Tone in Standard Traditional Chinese (書面語), Not Parameter Form**: Keep all questionnaire headings and labels warm, conversational, and written in universal Traditional Chinese 書面語 (no Hong Kong Cantonese colloquialisms) so both Hong Kong and Taiwan fans feel at home (e.g., `Q1: 我們應該怎麼稱呼你？`, `Q4: 今年有推し新發現嗎？`). Stage 1 uses a clean review-style staggered animated Welcome Screen (no sparkle decorations) and a single unified rose-pink ambient theme across all 7 question cards (`Q1`–`Q7`).
 3. **Hide Style & Oshi Color Until Playback**: Keep visual theme and color selection out of Stage 1; expose it in Stage 2 Playback Theater so users customize visuals live while viewing their story.
 4. **Q1 Simplification**: Do **not** ask for IG/Threads ID. Pre-populate the cover opening line by randomly picking from a curated preset pool on load (with a `🎲 換一句` re-roll button).
 5. **Q2 Universal Phrasing**: Use **`遠征`** (expeditions) and **`現場`** (live shows/events) rather than flight-only phrasing so Japanese fans feel at home. Do **not** include technical hint text like `（播放時自動按次數由多到少排名）`.
-6. **Q3 Naming**: Title must be **「今年最愛」** (`今年いちばんの推し`). Use warm wording (`你哋之間嘅年度小紀錄`) instead of `陪伴標籤`.
-7. **Q4 Naming & Clean Output**: Question title is **「今年有無推し新發現？」**; output slide title is **「今年新發現」** (`今年の新発見`) with **no subtitle sentence**.
+6. **Q3 Naming**: Title must be **「今年最愛」** (`今年いちばんの推し`). Use warm wording (`你們之間的年度小紀錄`) instead of `陪伴標籤`.
+7. **Q4 Naming & Clean Output**: Question title is **「今年有推し新發現嗎？」**; output slide title is **「今年新發現」** (`今年の新発見`) with **no subtitle sentence**.
 8. **Q5 vs. Q6 Clear Separation**: Q5 is a pure typographic highlight/quote/song poster (**no photo upload**); Q6 is the pure visual **Photo of the Year** centerpiece.
 9. **Q6 Photo of the Year Clean Frame**: Remove any bottom filler caption line (`呢一刻……`) and extend the translucent frame cleanly down to `y = 1585` (aligned with the Summary Card bottom safe margin).
-10. **Q7 Mystery Persona & No Budget Field**: Never spoil the auto-calculated persona title in the form — keep it a surprise revealed during playback. Do **not** include a wallet/budget status field.
+10. **Q7 Mystery Persona, No Budget/Buddies Field & No White Circle**: Never spoil the auto-calculated persona title in the form — keep it a surprise revealed during playback. Do **not** include a wallet/budget status field or concert buddies (`連番戰友`) field. On the Persona slide output, do **not** use a solid white circle emblem — use a clean editorial Persona card with bracketed Word of the Year typography and a Next Year Wish accent block.
 11. **Ceremonial Reveal Splash**: Keep the pre-playback reveal splash on screen long enough to build anticipation (~2.5s) with ambient Oshi glow and progress bar, but **without cycling teaser subtitles**.
 12. **Option A Summary Card**: Keep Photo of the Year as a full-width widescreen hero banner on top and **今年最愛** as a `1:1` circular avatar below it, preventing horizontal-vs-vertical crop collisions.
 13. **Enforced Character Limits**: Maintain `maxlength` and live counters on text inputs so user copy never breaks the `1080×1920` Canvas layout.

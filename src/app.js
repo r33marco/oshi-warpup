@@ -36,26 +36,26 @@ function createPhotoUploader(imageKey, promptText) {
   const activeImg = state.images[imageKey] || state.demoImages[imageKey];
   const meta = state.imageMeta[imageKey];
   const div = document.createElement('div');
-  div.className = 'p-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] flex flex-wrap items-center justify-between gap-3';
+  div.className = 'p-3.5 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--background)]/85 space-y-3';
   div.innerHTML = `
-    <div class="flex items-center gap-3 min-w-0 flex-1">
-      <canvas width="112" height="112" class="uploader-thumb w-12 h-12 rounded-lg border border-[var(--border)] shrink-0 bg-black cursor-pointer"></canvas>
-      <div class="text-xs min-w-0">
-        <div class="font-semibold">${promptText}</div>
-        <div class="text-[var(--muted-foreground)] mt-0.5 truncate">
+    <div class="flex items-center gap-3.5 min-w-0">
+      <canvas width="112" height="112" class="uploader-thumb w-14 h-14 rounded-xl border border-[var(--border)] shrink-0 bg-black cursor-pointer"></canvas>
+      <div class="text-xs min-w-0 flex-1 space-y-1">
+        <div class="font-bold text-[var(--foreground)] leading-snug">${promptText}</div>
+        <div class="text-[var(--muted-foreground)] leading-relaxed">
           ${hasImg ? describePhotoAspect(activeImg, imageKey, meta) : t('photoHintDemo')}
         </div>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-      <button type="button" class="btn-adjust-img px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] text-xs font-semibold cursor-pointer">
+    <div class="flex items-center gap-2">
+      <button type="button" class="btn-adjust-img flex-1 py-2 px-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] text-xs font-semibold text-center cursor-pointer transition">
         ${t('btnAdjust')}
       </button>
-      <label class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer hover:opacity-90">
+      <label class="flex-1 py-2 px-3 rounded-xl step-btn-primary text-xs font-bold text-center cursor-pointer hover:opacity-90 transition">
         ${hasImg ? t('btnChangePhoto') : t('btnPickPhoto')}
         <input type="file" accept="image/*" class="hidden" />
       </label>
-      ${hasImg ? '<button type="button" class="btn-clear-img px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs hover:bg-[var(--accent)] cursor-pointer">✕</button>' : ''}
+      ${hasImg ? '<button type="button" class="btn-clear-img px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs hover:bg-[var(--accent)] cursor-pointer shrink-0">✕</button>' : ''}
     </div>
   `;
 
@@ -174,10 +174,10 @@ function renderCropModalPreviews() {
     syncBox.classList.remove('hidden');
     const isOshi = cropTargetKey === 'topOshi';
     const sw = isOshi ? 160 : 224;
-    const sh = isOshi ? 160 : 108;
+    const sh = isOshi ? 160 : 126;
     cropSummaryCanvas.width = sw; cropSummaryCanvas.height = sh;
     cropSummaryCanvas.style.width = isOshi ? '64px' : '108px';
-    cropSummaryCanvas.style.height = isOshi ? '64px' : '52px';
+    cropSummaryCanvas.style.height = isOshi ? '64px' : '61px';
     cropSummaryCanvas.style.borderRadius = isOshi ? '9999px' : '10px';
     cropSummaryCtx.clearRect(0, 0, sw, sh);
     drawFramedImage(cropSummaryCtx, img, 0, 0, sw, sh, 0, cropDraft, 1, isOshi);
@@ -254,14 +254,83 @@ document.getElementById('btnCropApply').onclick = () => {
 cropModal.addEventListener('click', (e) => { if (e.target === cropModal) closeCropModal(); });
 
 // --- Static Chrome i18n Sync ---
+const FORM_STEPS = ['cover', 'travel', 'topOshi', 'newOshi', 'highlight', 'photo', 'persona'];
+const STAGE_THEME = ['#FF3B7F', '#FB7185'];
+let formStep = 0; // 0 = Welcome Card, 1..7 = Q1..Q7
+let hasVisitedTheater = false;
+
+function applyStageStepPalette() {
+  const [c1, c2] = STAGE_THEME;
+  const stageEl = document.getElementById('stageForm');
+  if (stageEl) {
+    stageEl.style.setProperty('--step-accent', c1);
+    stageEl.style.setProperty('--step-accent-2', c2);
+  }
+  const brandDot = document.getElementById('brandDot');
+  if (brandDot) {
+    brandDot.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+  }
+}
+
+function replayWelcomeReveal() {
+  const classes = ['review-rise-1', 'review-rise-2', 'review-rise-3', 'review-rise-4'];
+  classes.forEach(cls => {
+    const el = document.querySelector(`#welcomeCard .${cls}`);
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  });
+}
+
+function goToFormStep(nextStep) {
+  formStep = Math.max(0, Math.min(FORM_STEPS.length, nextStep));
+  renderAllFormSections(true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderStepPills() {
+  const jumpStrip = document.getElementById('quickJumpStrip');
+  if (!jumpStrip) return;
+  jumpStrip.innerHTML = '';
+  const [c1, c2] = STAGE_THEME;
+  t('jumps').forEach(([slideId, label], idx) => {
+    const stepNum = idx + 1;
+    const isActive = formStep === stepNum;
+    const isSkipped = !state.enabled[slideId];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'shrink-0 px-3 py-1.5 rounded-full border font-semibold transition cursor-pointer flex items-center gap-1';
+    if (isActive) {
+      btn.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+      btn.style.borderColor = 'transparent';
+      btn.style.color = '#FFFFFF';
+    } else {
+      btn.style.background = 'color-mix(in srgb, var(--card) 85%, transparent)';
+      btn.style.borderColor = 'var(--border)';
+      btn.style.color = isSkipped ? 'var(--muted-foreground)' : 'var(--foreground)';
+      btn.style.opacity = isSkipped ? '0.55' : '1';
+    }
+    btn.innerHTML = isSkipped
+      ? `<span class="line-through">${escapeAttr(label)}</span>`
+      : escapeAttr(label);
+    btn.onclick = () => goToFormStep(stepNum);
+    jumpStrip.appendChild(btn);
+  });
+}
+
 function syncStaticLanguageUI() {
   document.documentElement.lang = state.lang === 'ja' ? 'ja' : 'zh-Hant';
   document.getElementById('hdrTitle').textContent = t('hdrTitle');
   document.getElementById('hdrSubtitle').textContent = t('hdrSubtitle');
   document.getElementById('btnShuffleDemo').textContent = t('btnDemo');
+  document.getElementById('btnHeaderQuickPlay').textContent = t('btnQuickPlay');
   document.getElementById('introHeading').textContent = t('introHeading');
   document.getElementById('introDesc').textContent = t('introDesc');
+  document.getElementById('btnStartInterview').textContent = t('btnStartInterview');
   document.getElementById('bottomPrivacyNote').textContent = t('bottomPrivacy');
+  document.getElementById('btnStepPrev').textContent = t('btnStepPrev');
+  document.getElementById('btnStepNext').textContent = t('btnStepNext');
   document.getElementById('btnLaunchPlayback').textContent = t('btnLaunch');
 
   document.getElementById('btnBackToForm').textContent = t('btnBack');
@@ -283,22 +352,13 @@ function syncStaticLanguageUI() {
   document.querySelector('[data-quick-theme="y2k"]').textContent = th.y2k;
   document.querySelector('[data-quick-theme="editorial"]').textContent = th.editorial;
 
-  // Quick jump strip
-  const jumpStrip = document.getElementById('quickJumpStrip');
-  jumpStrip.innerHTML = '';
-  t('jumps').forEach(([href, label]) => {
-    const a = document.createElement('a');
-    a.href = href;
-    a.className = 'shrink-0 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] font-medium';
-    a.textContent = label;
-    jumpStrip.appendChild(a);
-  });
+  renderStepPills();
 
   // Highlight active language buttons
   document.querySelectorAll('.lang-btn').forEach(btn => {
     const active = btn.dataset.lang === state.lang;
-    btn.style.background = active ? 'var(--primary)' : 'transparent';
-    btn.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    btn.style.background = active ? 'var(--step-accent, var(--primary))' : 'transparent';
+    btn.style.color = active ? '#FFFFFF' : 'var(--muted-foreground)';
   });
   document.querySelectorAll('.lang-theater-btn').forEach(btn => {
     const active = btn.dataset.lang === state.lang;
@@ -313,52 +373,125 @@ function syncStaticLanguageUI() {
 function updateSummaryCounts() {
   const n = getEnabledSlides().length;
   document.getElementById('bottomSlideSummary').textContent = t('bottomSummary')(n);
-  document.getElementById('brandDot').style.background = state.color;
+  applyStageStepPalette(formStep);
 }
 
-function buildSectionWrapper(id, qNum, questionTitle, slideId, onText, offText) {
+function buildSectionWrapper(id, qNum, questionTitle, slideId, onText, offText, animate = false) {
   const def = SLIDE_DEFS.find(s => s.id === slideId);
   const isOn = state.enabled[slideId];
   const sec = document.createElement('section');
   sec.id = id;
-  sec.className = 'section-card space-y-3.5 transition-opacity ' + (isOn ? '' : 'opacity-60');
+  sec.className = 'section-card space-y-4 sm:p-6' + (animate ? ' step-card-anim' : '');
 
   const header = document.createElement('div');
-  header.className = 'flex items-center justify-between gap-3';
+  header.className = 'space-y-2';
   header.innerHTML = `
-    <div class="flex items-center gap-2 min-w-0">
-      <span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--primary)]">${qNum}</span>
-      <h2 class="text-sm font-bold leading-snug">${questionTitle}</h2>
-    </div>
-    ${def.optional ? `
-      <div class="flex items-center gap-2 shrink-0">
-        <span class="text-xs text-[var(--muted-foreground)]">${isOn ? onText : offText}</span>
-        <button type="button" class="toggle-pill" data-on="${isOn}" aria-label="toggle"></button>
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold text-white shadow-xs" style="background:linear-gradient(135deg,var(--step-accent),var(--step-accent-2));">${qNum}</span>
+        ${def.optional ? `<span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)]/80 border border-[var(--border)] text-[var(--muted-foreground)] font-medium">${t('tagOptional')}</span>` : ''}
       </div>
-    ` : ''}
+      ${def.optional ? `
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs text-[var(--muted-foreground)]">${isOn ? onText : offText}</span>
+          <button type="button" class="toggle-pill" data-on="${isOn}" aria-label="toggle"></button>
+        </div>
+      ` : ''}
+    </div>
+    <h2 class="text-base sm:text-lg font-extrabold leading-snug tracking-tight">${questionTitle}</h2>
   `;
   if (def.optional) {
     header.querySelector('.toggle-pill').onclick = () => {
       state.enabled[slideId] = !state.enabled[slideId];
-      renderAllFormSections();
+      renderAllFormSections(false);
       updateSummaryCounts();
     };
   }
   sec.appendChild(header);
 
   const body = document.createElement('div');
-  body.className = isOn ? 'space-y-3.5 pt-1' : 'hidden';
+  if (isOn) {
+    body.className = 'space-y-4 pt-1';
+  } else {
+    body.className = 'hidden';
+    const skippedBox = document.createElement('div');
+    skippedBox.className = 'rounded-2xl border border-dashed border-[var(--border)] bg-[var(--background)]/75 p-5 text-center space-y-3';
+    skippedBox.innerHTML = `
+      <div class="text-sm font-bold">${t('skippedTitle')}</div>
+      <p class="text-xs text-[var(--muted-foreground)]">${t('skippedDesc')}</p>
+      <button type="button" class="btn-enable-step px-4 py-2 rounded-xl step-btn-primary text-xs font-bold hover:opacity-90 transition cursor-pointer">
+        ${t('btnEnableStep')}
+      </button>
+    `;
+    skippedBox.querySelector('.btn-enable-step').onclick = () => {
+      state.enabled[slideId] = true;
+      renderAllFormSections(false);
+      updateSummaryCounts();
+    };
+    sec.appendChild(skippedBox);
+  }
   sec.appendChild(body);
   return { sec, body };
 }
 
-function renderAllFormSections() {
-  const container = document.getElementById('allFormSections');
+function renderAllFormSections(animate = false) {
+  applyStageStepPalette(formStep);
+  const welcomeCard = document.getElementById('welcomeCard');
+  const wizardContainer = document.getElementById('wizardContainer');
+  const wizardBottomBar = document.getElementById('wizardBottomBar');
+  const headerQuickPlay = document.getElementById('btnHeaderQuickPlay');
+
+  headerQuickPlay.classList.toggle('hidden', !(hasVisitedTheater && formStep >= 1));
+
+  if (formStep === 0) {
+    welcomeCard.classList.remove('hidden');
+    wizardContainer.classList.add('hidden');
+    wizardBottomBar.classList.add('hidden');
+    if (animate) replayWelcomeReveal();
+    return;
+  }
+
+  welcomeCard.classList.add('hidden');
+  wizardContainer.classList.remove('hidden');
+  wizardBottomBar.classList.remove('hidden');
+
+  const totalSteps = FORM_STEPS.length;
+  const activeSlideId = FORM_STEPS[formStep - 1];
+  const def = SLIDE_DEFS.find(s => s.id === activeSlideId);
+  const isOn = state.enabled[activeSlideId];
+
+  document.getElementById('wizardStepCounter').textContent = t('stepCounter')(formStep, totalSteps);
+  document.getElementById('wizardProgressFill').style.width = `${(formStep / totalSteps) * 100}%`;
+  renderStepPills();
+
+  // Keep active pill scrolled into view on narrow screens
+  const activePill = document.querySelectorAll('#quickJumpStrip button')[formStep - 1];
+  if (activePill && animate) {
+    activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+
+  // Update bottom navigation buttons
+  const btnSkip = document.getElementById('btnSkipStep');
+  const btnNext = document.getElementById('btnStepNext');
+  const btnLaunch = document.getElementById('btnLaunchPlayback');
+  const isLastStep = formStep === totalSteps;
+
+  btnNext.classList.toggle('hidden', isLastStep);
+  btnLaunch.classList.toggle('hidden', !isLastStep);
+
+  if (def.optional && isOn) {
+    btnSkip.classList.remove('hidden');
+    btnSkip.textContent = isLastStep ? t('btnSkipAndPlay') : t('btnSkipStep');
+  } else {
+    btnSkip.classList.add('hidden');
+  }
+
+  const container = document.getElementById('activeStepHost');
   container.innerHTML = '';
 
   // Q1. Cover
-  {
-    const { sec, body } = buildSectionWrapper('sec-cover', 'Q1', t('q1Title'), 'cover');
+  if (activeSlideId === 'cover') {
+    const { sec, body } = buildSectionWrapper('sec-cover', 'Q1', t('q1Title'), 'cover', '', '', animate);
     const subLen = String(state.coverSubtitle || '').length;
     body.innerHTML = `
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -370,7 +503,7 @@ function renderAllFormSections() {
           <span class="text-xs font-semibold text-[var(--foreground)]/85">${t('q1Sub')}</span>
           <div class="flex items-center gap-2 shrink-0">
             <span data-counter-for="coverSubtitle" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${subLen} / 48</span>
-            <button type="button" id="btnRandomSubtitle" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer">${t('q1Roll')}</button>
+            <button type="button" id="btnRandomSubtitle" class="text-xs font-semibold hover:underline cursor-pointer" style="color:var(--step-accent);">${t('q1Roll')}</button>
           </div>
         </div>
         <textarea data-key="coverSubtitle" maxlength="48" class="input-field">${escapeAttr(state.coverSubtitle)}</textarea>
@@ -388,56 +521,58 @@ function renderAllFormSections() {
   }
 
   // Q2. 遠征 & 現場 (Universal for HK / TW / JP!)
-  {
-    const { sec, body } = buildSectionWrapper('sec-travel', 'Q2', t('q2Title'), 'travel', t('q2On'), t('q2Off'));
-    body.innerHTML = `
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        ${fieldHtml(t('q2Trips'), 'trips', '6', 'number')}
-        ${fieldHtml(t('q2Shows'), 'shows', '11', 'number')}
-      </div>
-      <div class="space-y-2 pt-1">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[var(--foreground)]/85">${t('q2Places')}</span>
-          <button type="button" id="btnAddCity" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer shrink-0">${t('q2AddPlace')}</button>
+  else if (activeSlideId === 'travel') {
+    const { sec, body } = buildSectionWrapper('sec-travel', 'Q2', t('q2Title'), 'travel', t('q2On'), t('q2Off'), animate);
+    if (isOn) {
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${fieldHtml(t('q2Trips'), 'trips', '6', 'number')}
+          ${fieldHtml(t('q2Shows'), 'shows', '11', 'number')}
         </div>
-        <div id="cityList" class="space-y-2"></div>
-      </div>
-    `;
-    const cityList = body.querySelector('#cityList');
-    const renderCities = (focusLast = false) => {
-      cityList.innerHTML = '';
-      state.cities.forEach((c, idx) => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center gap-2 min-w-0';
-        row.innerHTML = `
-          <input type="text" maxlength="18" value="${escapeAttr(c.name)}" placeholder="${escapeAttr(t('q2PlacePh'))}" class="input-field city-name" />
-          <input type="number" min="1" max="99" value="${c.count}" class="input-field city-count" />
-          <span class="text-xs text-[var(--muted-foreground)] shrink-0">${t('q2Unit')}</span>
-          <button type="button" class="px-2.5 py-2 rounded-lg border border-[var(--border)] text-xs hover:bg-[var(--accent)] cursor-pointer shrink-0 city-del">✕</button>
-        `;
-        row.querySelector('.city-name').oninput = (e) => { state.cities[idx].name = e.target.value; userEditedFields.add('cities'); };
-        row.querySelector('.city-count').oninput = (e) => { state.cities[idx].count = Math.max(1, Number(e.target.value) || 1); userEditedFields.add('cities'); };
-        row.querySelector('.city-del').onclick = () => { state.cities.splice(idx, 1); userEditedFields.add('cities'); renderCities(); };
-        cityList.appendChild(row);
-      });
-      if (focusLast) {
-        const inputs = cityList.querySelectorAll('.city-name');
-        inputs[inputs.length - 1]?.focus();
-      }
-    };
-    renderCities();
-    body.querySelector('#btnAddCity').onclick = () => {
-      if (state.cities.length >= 6) return;
-      state.cities.push({ name: '', count: 1 });
-      userEditedFields.add('cities');
-      renderCities(true);
-    };
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-[var(--foreground)]/85">${t('q2Places')}</span>
+            <button type="button" id="btnAddCity" class="text-xs font-semibold hover:underline cursor-pointer shrink-0" style="color:var(--step-accent);">${t('q2AddPlace')}</button>
+          </div>
+          <div id="cityList" class="space-y-2"></div>
+        </div>
+      `;
+      const cityList = body.querySelector('#cityList');
+      const renderCities = (focusLast = false) => {
+        cityList.innerHTML = '';
+        state.cities.forEach((c, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2 min-w-0';
+          row.innerHTML = `
+            <input type="text" maxlength="18" value="${escapeAttr(c.name)}" placeholder="${escapeAttr(t('q2PlacePh'))}" class="input-field city-name" />
+            <input type="number" min="1" max="99" value="${c.count}" class="input-field city-count" />
+            <span class="text-xs text-[var(--muted-foreground)] shrink-0">${t('q2Unit')}</span>
+            <button type="button" class="px-2.5 py-2 rounded-lg border border-[var(--border)] text-xs hover:bg-[var(--accent)] cursor-pointer shrink-0 city-del">✕</button>
+          `;
+          row.querySelector('.city-name').oninput = (e) => { state.cities[idx].name = e.target.value; userEditedFields.add('cities'); };
+          row.querySelector('.city-count').oninput = (e) => { state.cities[idx].count = Math.max(1, Number(e.target.value) || 1); userEditedFields.add('cities'); };
+          row.querySelector('.city-del').onclick = () => { state.cities.splice(idx, 1); userEditedFields.add('cities'); renderCities(); };
+          cityList.appendChild(row);
+        });
+        if (focusLast) {
+          const inputs = cityList.querySelectorAll('.city-name');
+          inputs[inputs.length - 1]?.focus();
+        }
+      };
+      renderCities();
+      body.querySelector('#btnAddCity').onclick = () => {
+        if (state.cities.length >= 6) return;
+        state.cities.push({ name: '', count: 1 });
+        userEditedFields.add('cities');
+        renderCities(true);
+      };
+    }
     container.appendChild(sec);
   }
 
   // Q3. Top Oshi
-  {
-    const { sec, body } = buildSectionWrapper('sec-topOshi', 'Q3', t('q3Title'), 'topOshi');
+  else if (activeSlideId === 'topOshi') {
+    const { sec, body } = buildSectionWrapper('sec-topOshi', 'Q3', t('q3Title'), 'topOshi', '', '', animate);
     body.innerHTML = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         ${fieldHtml(t('q3Name'), 'topOshiName', t('q3NamePh'), 'text', 18)}
@@ -451,78 +586,84 @@ function renderAllFormSections() {
   }
 
   // Q4. New Oshi
-  {
-    const { sec, body } = buildSectionWrapper('sec-newOshi', 'Q4', t('q4Title'), 'newOshi', t('q4On'), t('q4Off'));
-    body.innerHTML = `
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        ${fieldHtml(t('q4Name'), 'newOshiName', t('q4NamePh'), 'text', 18)}
-        ${fieldHtml(t('q4Group'), 'newOshiGroup', '', 'text', 24)}
-      </div>
-      ${fieldHtml(t('q4Reason'), 'newOshiReason', t('q4ReasonPh'), 'textarea', 70)}
-    `;
-    body.prepend(createPhotoUploader('newOshi', t('q4Photo')));
+  else if (activeSlideId === 'newOshi') {
+    const { sec, body } = buildSectionWrapper('sec-newOshi', 'Q4', t('q4Title'), 'newOshi', t('q4On'), t('q4Off'), animate);
+    if (isOn) {
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${fieldHtml(t('q4Name'), 'newOshiName', t('q4NamePh'), 'text', 18)}
+          ${fieldHtml(t('q4Group'), 'newOshiGroup', '', 'text', 24)}
+        </div>
+        ${fieldHtml(t('q4Reason'), 'newOshiReason', t('q4ReasonPh'), 'textarea', 70)}
+      `;
+      body.prepend(createPhotoUploader('newOshi', t('q4Photo')));
+    }
     container.appendChild(sec);
   }
 
   // Q5. Heartbeat Quote / Song (with layout-safe character limits)
-  {
-    const { sec, body } = buildSectionWrapper('sec-highlight', 'Q5', t('q5Title'), 'highlight', t('q5On'), t('q5Off'));
-    const ht = t('q5Types');
-    body.innerHTML = `
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" data-htype="fansa" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.fansa}</button>
-        <button type="button" data-htype="song" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.song}</button>
-        <button type="button" data-htype="quote" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.quote}</button>
-      </div>
-      ${fieldHtml(t('q5FieldTitle'), 'highlightTitle', '', 'text', 28)}
-      ${fieldHtml(t('q5FieldQuote'), 'highlightQuote', '', 'textarea', 90)}
-      ${fieldHtml(t('q5FieldSub'), 'highlightSub', '', 'text', 30)}
-    `;
-    body.querySelectorAll('.htype-btn').forEach(btn => {
-      const active = btn.dataset.htype === state.highlightType;
-      btn.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
-      btn.style.background = active ? 'var(--primary)' : 'var(--background)';
-      btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
-      btn.onclick = () => { state.highlightType = btn.dataset.htype; renderAllFormSections(); };
-    });
+  else if (activeSlideId === 'highlight') {
+    const { sec, body } = buildSectionWrapper('sec-highlight', 'Q5', t('q5Title'), 'highlight', t('q5On'), t('q5Off'), animate);
+    if (isOn) {
+      const ht = t('q5Types');
+      body.innerHTML = `
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-htype="fansa" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.fansa}</button>
+          <button type="button" data-htype="song" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.song}</button>
+          <button type="button" data-htype="quote" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.quote}</button>
+        </div>
+        ${fieldHtml(t('q5FieldTitle'), 'highlightTitle', '', 'text', 28)}
+        ${fieldHtml(t('q5FieldQuote'), 'highlightQuote', '', 'textarea', 90)}
+        ${fieldHtml(t('q5FieldSub'), 'highlightSub', '', 'text', 30)}
+      `;
+      const [c1, c2] = STAGE_THEME;
+      body.querySelectorAll('.htype-btn').forEach(btn => {
+        const active = btn.dataset.htype === state.highlightType;
+        btn.style.borderColor = active ? 'transparent' : 'var(--border)';
+        btn.style.background = active ? `linear-gradient(135deg, ${c1}, ${c2})` : 'var(--background)';
+        btn.style.color = active ? '#FFFFFF' : 'var(--foreground)';
+        btn.onclick = () => { state.highlightType = btn.dataset.htype; renderAllFormSections(false); };
+      });
+    }
     container.appendChild(sec);
   }
 
   // Q6. Photo of the Year (with layout-safe character limits)
-  {
-    const { sec, body } = buildSectionWrapper('sec-photo', 'Q6', t('q6Title'), 'photo', t('q6On'), t('q6Off'));
-    body.innerHTML = `
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        ${fieldHtml(t('q6Place'), 'photoPlace', 'TOKYO DOME', 'text', 24)}
-        ${fieldHtml(t('q6Date'), 'photoDate', '2026.08.16', 'text', 16)}
-      </div>
-      ${fieldHtml(t('q6Caption'), 'photoCaption', '', 'textarea', 48)}
-    `;
-    body.prepend(createPhotoUploader('photo', t('q6Photo')));
+  else if (activeSlideId === 'photo') {
+    const { sec, body } = buildSectionWrapper('sec-photo', 'Q6', t('q6Title'), 'photo', t('q6On'), t('q6Off'), animate);
+    if (isOn) {
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${fieldHtml(t('q6Place'), 'photoPlace', 'TOKYO DOME', 'text', 24)}
+          ${fieldHtml(t('q6Date'), 'photoDate', '2026.08.16', 'text', 16)}
+        </div>
+        ${fieldHtml(t('q6Caption'), 'photoCaption', '', 'textarea', 48)}
+      `;
+      body.prepend(createPhotoUploader('photo', t('q6Photo')));
+    }
     container.appendChild(sec);
   }
 
-  // Q7. Mystery Persona + Word of Year + Buddies + Wish (no budget field, no persona spoiler!)
-  {
-    const { sec, body } = buildSectionWrapper('sec-persona', 'Q7', t('q7Title'), 'persona', t('q7On'), t('q7Off'));
-    body.innerHTML = `
-      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-        <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-          <input id="chkAutoPersona" type="checkbox" ${state.personaAuto ? 'checked' : ''} class="accent-[var(--primary)]" />
-          <span>${t('q7AutoPersona')}</span>
-        </label>
-        ${!state.personaAuto ? fieldHtml(t('q7CustomPersona'), 'personaCustom', t('q7CustomPersonaPh'), 'text', 14) : ''}
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  // Q7. Mystery Persona + Word of Year + Wish (no budget or buddies field, no persona spoiler!)
+  else if (activeSlideId === 'persona') {
+    const { sec, body } = buildSectionWrapper('sec-persona', 'Q7', t('q7Title'), 'persona', t('q7On'), t('q7Off'), animate);
+    if (isOn) {
+      body.innerHTML = `
+        <div class="p-3 rounded-xl bg-[var(--background)]/85 border border-[var(--border)] space-y-2">
+          <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input id="chkAutoPersona" type="checkbox" ${state.personaAuto ? 'checked' : ''} style="accent-color:var(--step-accent);" />
+            <span>${t('q7AutoPersona')}</span>
+          </label>
+          ${!state.personaAuto ? fieldHtml(t('q7CustomPersona'), 'personaCustom', t('q7CustomPersonaPh'), 'text', 14) : ''}
+        </div>
         ${fieldHtml(t('q7Word'), 'wordOfYear', '', 'text', 4)}
-        ${fieldHtml(t('q7Buddies'), 'buddies', '@friend1, @friend2', 'text', 36)}
-      </div>
-      ${fieldHtml(t('q7Wish'), 'nextYearWish', '', 'text', 26)}
-    `;
-    body.querySelector('#chkAutoPersona').onchange = (e) => {
-      state.personaAuto = e.target.checked;
-      renderAllFormSections();
-    };
+        ${fieldHtml(t('q7Wish'), 'nextYearWish', '', 'text', 26)}
+      `;
+      body.querySelector('#chkAutoPersona').onchange = (e) => {
+        state.personaAuto = e.target.checked;
+        renderAllFormSections(false);
+      };
+    }
     container.appendChild(sec);
   }
 
@@ -735,6 +876,7 @@ function finishSplashAndPlay() {
 
 function startPlaybackTheater() {
   clearSplashTimers();
+  hasVisitedTheater = true;
   const enabled = getEnabledSlides();
   state.activeSlideId = enabled[0].id;
   refreshDemoImages();
@@ -788,8 +930,10 @@ function returnToForm() {
   document.getElementById('styleDrawer').classList.add('hidden');
   document.getElementById('stagePlayer').classList.add('hidden');
   document.getElementById('stageForm').classList.remove('hidden');
+  const matchIdx = FORM_STEPS.indexOf(state.activeSlideId);
+  formStep = matchIdx >= 0 ? matchIdx + 1 : FORM_STEPS.length;
   syncStaticLanguageUI();
-  renderAllFormSections();
+  renderAllFormSections(true);
 }
 
 // =========================================================================
@@ -853,6 +997,23 @@ document.getElementById('btnShuffleDemo').onclick = () => {
   renderAllFormSections();
 };
 
+document.getElementById('btnStartInterview').onclick = () => goToFormStep(1);
+document.getElementById('btnHeaderQuickPlay').onclick = startPlaybackTheater;
+document.getElementById('btnLogoHome').onclick = () => goToFormStep(0);
+document.getElementById('btnStepPrev').onclick = () => goToFormStep(formStep - 1);
+document.getElementById('btnStepNext').onclick = () => goToFormStep(formStep + 1);
+document.getElementById('btnSkipStep').onclick = () => {
+  const slideId = FORM_STEPS[formStep - 1];
+  if (slideId) {
+    state.enabled[slideId] = false;
+    updateSummaryCounts();
+  }
+  if (formStep >= FORM_STEPS.length) {
+    startPlaybackTheater();
+  } else {
+    goToFormStep(formStep + 1);
+  }
+};
 document.getElementById('btnLaunchPlayback').onclick = startPlaybackTheater;
 document.getElementById('btnBackToForm').onclick = returnToForm;
 document.getElementById('btnPrev').onclick = () => stepSlide(-1);
