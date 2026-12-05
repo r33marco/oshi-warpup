@@ -254,43 +254,43 @@ function describePhotoAspect(img, key, meta) {
   return `${orient} (${ratioText}) · ${t('orientPortraitDesc')(Math.round((meta?.zoom || 1) * 100))}`;
 }
 
-function getPhotoAdaptiveLayout(img, meta) {
+function getPhotoAdaptiveLayout(img, meta, hasCaption = true) {
   const { iw, ih } = getImageSize(img);
   const aspect = iw / ih;
   if (meta && meta.fit === 'contain') {
     return {
       kind: 'contain',
       outer: { x: 76, y: 455, w: 928, h: 1130 },
-      imgBox: { x: 102, y: 482, w: 876, h: 860 },
-      metaY: 1408, captionY: 1466, captionLines: 2
+      imgBox: { x: 102, y: 482, w: 876, h: hasCaption ? 904 : 1076 },
+      captionY: 1450, captionLines: 2
     };
   }
   if (aspect >= 1.18) {
     const imgW = 876;
-    const imgH = Math.round(Math.max(490, Math.min(640, imgW / aspect)));
+    const imgH = Math.round(Math.max(520, Math.min(hasCaption ? 660 : 880, imgW / aspect)));
     const outerY = 465;
     const outerH = 1120;
-    const imgY = outerY + 82;
+    const imgY = hasCaption ? outerY + 86 : outerY + Math.round((outerH - imgH) / 2);
     return {
       kind: 'landscape',
       outer: { x: 76, y: outerY, w: 928, h: outerH },
       imgBox: { x: 102, y: imgY, w: imgW, h: imgH },
-      metaY: imgY + imgH + 86, captionY: imgY + imgH + 150, captionLines: 3
+      captionY: imgY + imgH + 92, captionLines: 3
     };
   }
   if (aspect >= 0.88) {
     return {
       kind: 'square',
       outer: { x: 84, y: 458, w: 912, h: 1127 },
-      imgBox: { x: 112, y: 486, w: 856, h: 840 },
-      metaY: 1396, captionY: 1456, captionLines: 2
+      imgBox: { x: 112, y: 486, w: 856, h: hasCaption ? 876 : 1071 },
+      captionY: 1428, captionLines: 2
     };
   }
   return {
     kind: 'portrait',
     outer: { x: 96, y: 448, w: 888, h: 1137 },
-    imgBox: { x: 122, y: 474, w: 836, h: 886 },
-    metaY: 1424, captionY: 1482, captionLines: 2
+    imgBox: { x: 122, y: 474, w: 836, h: hasCaption ? 918 : 1085 },
+    captionY: 1454, captionLines: 2
   };
 }
 
@@ -385,21 +385,6 @@ function drawPill(ctx, text, x, y, bgColor, textColor, fontSize = 30, align = 'l
   return { w, h };
 }
 
-function computePersona() {
-  const P = t('personas');
-  if (!state.personaAuto && state.personaCustom.trim()) {
-    return { title: state.personaCustom.trim(), desc: P.customDesc };
-  }
-  const tr = Number(state.trips) || 0;
-  const sh = Number(state.shows) || 0;
-  const hasNew = state.enabled.newOshi && state.newOshiName.trim().length > 0;
-  if (tr >= 5) return { title: P.traveler[0], desc: P.traveler[1] };
-  if (sh >= 10) return { title: P.allShows[0], desc: P.allShows[1] };
-  if (hasNew && tr >= 2) return { title: P.ddTravel[0], desc: P.ddTravel[1] };
-  if (hasNew) return { title: P.dd[0], desc: P.dd[1] };
-  return { title: P.loyal[0], desc: P.loyal[1] };
-}
-
 // =========================================================================
 // 3. ANIMATED 1080x1920 SLIDE RENDERER
 // =========================================================================
@@ -464,7 +449,7 @@ function drawSlideBackdrop(ctx, pal, variant, tVal, livePhase = 0) {
     g2.addColorStop(0, pal.softTint); g2.addColorStop(1, 'rgba(247,244,238,0)');
     ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(23,22,27,0.14)'; ctx.lineWidth = 2;
-    roundRectPath(ctx, 52, 225, W - 104, H - 465, 28); ctx.stroke();
+    roundRectPath(ctx, 52, 225, W - 104, H - 365, 28); ctx.stroke();
     ctx.restore();
   }
 
@@ -477,9 +462,7 @@ function drawSlideBackdrop(ctx, pal, variant, tVal, livePhase = 0) {
   ctx.save();
   ctx.font = `700 26px ${FONT_MONO}`;
   ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`OSHI WRAP UP ${state.year}`, 92, 1665);
-  ctx.textAlign = 'right'; ctx.font = `700 26px ${FONT}`;
-  ctx.fillText(`${state.userName || 'MY OSHI YEAR'}`, W - 92, 1665);
+  ctx.fillText(`OSHI WRAP UP ${state.year}`, 92, 1745);
   ctx.restore();
 }
 
@@ -519,98 +502,153 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
 
     ctx.save();
     ctx.globalAlpha = p3; ctx.translate(0, (1 - p3) * 44);
-    roundRectPath(ctx, 92, 1210, 896, 260, 34);
+    roundRectPath(ctx, 92, 1210, 896, 250, 34);
     ctx.fillStyle = pal.isLight ? pal.surface : 'rgba(255,255,255,0.11)'; ctx.fill();
     if (pal.isLight) { ctx.strokeStyle = 'rgba(23,22,27,0.12)'; ctx.lineWidth = 2; ctx.stroke(); }
 
+    const totalTrips = getTotalTrips();
+    const totalPlaces = state.enabled.travel ? getValidCities().length : 0;
     const unitTrip = t('cTravelUnit');
-    const unitShow = state.lang === 'ja' ? '公演' : '場';
-    const stats = [
-      { label: t('cCoverStat1'), val: `${Math.round((Number(state.trips) || 0) * p3)} ${unitTrip}` },
-      { label: t('cCoverStat2'), val: `${Math.round((Number(state.shows) || 0) * p3)} ${unitShow}` },
-      { label: t('cCoverStat3'), val: state.wordOfYear || (state.lang === 'ja' ? '最高' : '圓夢') }
-    ];
-    stats.forEach((st, i) => {
-      const cx = 92 + (896 / 3) * (i + 0.5);
+    const unitPlace = t('cCoverPlaceUnit');
+    if (state.enabled.travel && totalTrips > 0) {
+      const stats = [
+        { label: t('cCoverStat1'), val: `${Math.round(totalTrips * p3)} ${unitTrip}` },
+        { label: t('cCoverStat2'), val: `${Math.round(totalPlaces * p3)} ${unitPlace}` }
+      ];
+      stats.forEach((st, i) => {
+        const cx = 92 + (896 / 2) * (i + 0.5);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = pal.muted; ctx.font = `700 28px ${FONT}`;
+        ctx.fillText(st.label, cx, 1296);
+        ctx.fillStyle = i === 0 ? pal.primary : pal.ink;
+        ctx.font = `900 66px ${FONT}`;
+        ctx.fillText(st.val, cx, 1396);
+      });
+      ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.12)' : 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, 1264);
+      ctx.lineTo(W / 2, 1408);
+      ctx.stroke();
+    } else {
       ctx.textAlign = 'center';
-      ctx.fillStyle = pal.muted; ctx.font = `700 26px ${FONT}`;
-      ctx.fillText(st.label, cx, 1300);
-      ctx.fillStyle = i === 0 ? pal.primary : pal.ink;
-      ctx.font = `900 54px ${FONT}`;
-      ctx.fillText(st.val, cx, 1395);
-    });
+      ctx.fillStyle = pal.primary; ctx.font = `800 26px ${FONT_MONO}`;
+      ctx.fillText(`${state.year} // ${t('cCoverNoTravelTag')}`, W / 2, 1304);
+      ctx.fillStyle = pal.ink; ctx.font = `800 38px ${FONT}`;
+      ctx.fillText(t('cCoverNoTravelText'), W / 2, 1384);
+    }
     ctx.textAlign = 'center'; ctx.fillStyle = pal.muted; ctx.font = `700 30px ${FONT}`;
-    ctx.fillText(t('cCoverSwipe'), W / 2, 1565);
+    ctx.fillText(t('cCoverSwipe'), W / 2, 1550);
     ctx.restore();
   }
 
-  // ---------- SLIDE 2: 遠征＆現場 RECORD ----------
+  // ---------- SLIDE 2: 遠征＆現場足跡 (Auto-calculated from cities; warm online card if 0 trips) ----------
   else if (slideId === 'travel') {
     const pHero = easeOutCubic(subT(tVal, 0.0, 0.45));
     const pCount = easeOutCubic(subT(tVal, 0.05, 0.58));
 
-    ctx.save();
-    ctx.globalAlpha = pHero; ctx.translate(0, (1 - pHero) * 36);
-    drawPill(ctx, t('cTravelPill'), 92, 265, pal.primary, pal.onPrimary, 30);
-    ctx.fillStyle = pal.muted; ctx.font = `700 40px ${FONT}`; ctx.textAlign = 'left';
-    ctx.fillText(t('cTravelLead'), 92, 410);
+    const allValidCities = getValidCities();
+    const targetTrips = getTotalTrips();
 
-    const targetTrips = Number(state.trips) || 0;
-    const shownTrips = tVal < 0.99 ? Math.round(targetTrips * pCount) : targetTrips;
-    ctx.fillStyle = pal.ink; ctx.font = `900 230px ${FONT}`;
-    const numStr = String(shownTrips);
-    ctx.fillText(numStr, 86, 635);
-    const numW = ctx.measureText(numStr).width;
-    ctx.fillStyle = pal.primary; ctx.font = `900 84px ${FONT}`;
-    ctx.fillText(t('cTravelUnit'), 86 + numW + 20, 622);
-
-    ctx.fillStyle = pal.muted; ctx.font = `700 35px ${FONT}`;
-    ctx.fillText(t('cTravelSub')(state.shows), 92, 710);
-    ctx.fillStyle = pal.ink; ctx.font = `800 38px ${FONT}`;
-    ctx.fillText(t('cTravelTopTitle'), 92, 825);
-    ctx.restore();
-
-    const validCities = (state.cities || [])
-      .filter(c => c.name && c.name.trim())
-      .sort((a, b) => (Number(b.count) || 0) - (Number(a.count) || 0))
-      .slice(0, 5);
-
-    const maxCount = Math.max(1, ...validCities.map(c => Number(c.count) || 1));
-    const startY = 875, rowH = 136;
-
-    validCities.forEach((city, idx) => {
-      const rp = easeOutCubic(subT(tVal, 0.28 + idx * 0.1, 0.65 + idx * 0.08));
-      const y = startY + idx * rowH, isFirst = idx === 0, cardH = 112;
-
+    if (targetTrips <= 0 || allValidCities.length === 0) {
+      const pCard = easeOutCubic(subT(tVal, 0.14, 0.70));
       ctx.save();
-      ctx.globalAlpha = rp; ctx.translate((1 - rp) * -65, 0);
-
-      roundRectPath(ctx, 92, y, 896, cardH, 26);
-      ctx.fillStyle = isFirst ? pal.primary : (pal.isLight ? pal.surface : 'rgba(255,255,255,0.10)');
-      ctx.fill();
-      if (!isFirst && pal.isLight) { ctx.strokeStyle = 'rgba(23,22,27,0.1)'; ctx.lineWidth = 2; ctx.stroke(); }
-      if (!isFirst) {
-        const ratio = Math.max(0.18, (Number(city.count) || 1) / maxCount) * rp;
-        roundRectPath(ctx, 92, y, 896 * ratio, cardH, 26);
-        ctx.fillStyle = pal.isLight ? pal.softTint : 'rgba(255,255,255,0.08)'; ctx.fill();
-      }
-
-      ctx.fillStyle = isFirst ? pal.onPrimary : pal.primary;
-      ctx.font = `900 44px ${FONT_MONO}`; ctx.textAlign = 'left';
-      ctx.fillText(`#${idx + 1}`, 128, y + 72);
-
-      ctx.fillStyle = isFirst ? pal.onPrimary : pal.ink;
-      ctx.font = `800 40px ${FONT}`;
-      ctx.fillText(city.name.slice(0, 18), 232, y + 72);
-
-      ctx.textAlign = 'right'; ctx.font = `900 40px ${FONT}`;
-      ctx.fillText(`${city.count} ${t('cTravelUnit')}`, 948, y + 72);
+      ctx.globalAlpha = pHero;
+      drawPill(ctx, t('cTravelPill'), 92, 265, pal.primary, pal.onPrimary, 30);
       ctx.restore();
-    });
 
-    if (validCities.length === 0) {
-      ctx.fillStyle = pal.muted; ctx.font = `700 36px ${FONT}`; ctx.textAlign = 'left';
-      ctx.fillText(t('cTravelEmpty'), 92, 940);
+      const cx = W / 2;
+      const cardX = 92, cardY = 420, cardW = 896, cardH = 1020;
+      ctx.save();
+      ctx.globalAlpha = pCard; ctx.translate(0, (1 - pCard) * 40);
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, 42);
+      ctx.fillStyle = pal.isLight ? '#FFFFFF' : 'rgba(255,255,255,0.09)';
+      ctx.fill();
+      ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.12)' : 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      drawPill(ctx, t('cTravelZeroBadge'), cx, cardY + 180, pal.primary, pal.onPrimary, 32, 'center');
+
+      ctx.fillStyle = pal.primary;
+      drawStar4(ctx, cx - 260, cardY + 280, 16);
+      ctx.fillStyle = pal.isLight ? pal.accent : pal.accent2;
+      drawStar4(ctx, cx + 270, cardY + 730, 14);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pal.ink;
+      ctx.font = `900 70px ${FONT}`;
+      drawWrappedText(ctx, t('cTravelZeroTitle'), cx, cardY + 410, 760, 102, 3, 'center');
+
+      ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.12)' : 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 120, cardY + 625);
+      ctx.lineTo(cx + 120, cardY + 625);
+      ctx.stroke();
+
+      ctx.fillStyle = pal.muted;
+      ctx.font = `600 38px ${FONT}`;
+      drawWrappedText(ctx, t('cTravelZeroDesc'), cx, cardY + 720, 740, 62, 4, 'center');
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.globalAlpha = pHero; ctx.translate(0, (1 - pHero) * 36);
+      drawPill(ctx, t('cTravelPill'), 92, 265, pal.primary, pal.onPrimary, 30);
+      ctx.fillStyle = pal.muted; ctx.font = `700 40px ${FONT}`; ctx.textAlign = 'left';
+      ctx.fillText(t('cTravelLead'), 92, 410);
+
+      const shownTrips = tVal < 0.99 ? Math.round(targetTrips * pCount) : targetTrips;
+      ctx.fillStyle = pal.ink; ctx.font = `900 230px ${FONT}`;
+      const numStr = String(shownTrips);
+      ctx.fillText(numStr, 86, 635);
+      const numW = ctx.measureText(numStr).width;
+      ctx.fillStyle = pal.primary; ctx.font = `900 84px ${FONT}`;
+      ctx.fillText(t('cTravelUnit'), 86 + numW + 20, 622);
+
+      ctx.fillStyle = pal.muted; ctx.font = `700 35px ${FONT}`;
+      ctx.fillText(t('cTravelSub')(allValidCities.length), 92, 710);
+      ctx.fillStyle = pal.ink; ctx.font = `800 38px ${FONT}`;
+      ctx.fillText(t('cTravelTopTitle'), 92, 825);
+      ctx.restore();
+
+      const validCities = allValidCities
+        .slice()
+        .sort((a, b) => (Number(b.count) || 0) - (Number(a.count) || 0))
+        .slice(0, 5);
+
+      const maxCount = Math.max(1, ...validCities.map(c => Number(c.count) || 1));
+      const startY = 875, rowH = 136;
+
+      validCities.forEach((city, idx) => {
+        const rp = easeOutCubic(subT(tVal, 0.28 + idx * 0.1, 0.65 + idx * 0.08));
+        const y = startY + idx * rowH, isFirst = idx === 0, cardH = 112;
+
+        ctx.save();
+        ctx.globalAlpha = rp; ctx.translate((1 - rp) * -65, 0);
+
+        roundRectPath(ctx, 92, y, 896, cardH, 26);
+        ctx.fillStyle = isFirst ? pal.primary : (pal.isLight ? pal.surface : 'rgba(255,255,255,0.10)');
+        ctx.fill();
+        if (!isFirst && pal.isLight) { ctx.strokeStyle = 'rgba(23,22,27,0.1)'; ctx.lineWidth = 2; ctx.stroke(); }
+        if (!isFirst) {
+          const ratio = Math.max(0.18, (Number(city.count) || 1) / maxCount) * rp;
+          roundRectPath(ctx, 92, y, 896 * ratio, cardH, 26);
+          ctx.fillStyle = pal.isLight ? pal.softTint : 'rgba(255,255,255,0.08)'; ctx.fill();
+        }
+
+        ctx.fillStyle = isFirst ? pal.onPrimary : pal.primary;
+        ctx.font = `900 44px ${FONT_MONO}`; ctx.textAlign = 'left';
+        ctx.fillText(`#${idx + 1}`, 128, y + 72);
+
+        ctx.fillStyle = isFirst ? pal.onPrimary : pal.ink;
+        ctx.font = `800 40px ${FONT}`;
+        ctx.fillText(city.name.slice(0, 18), 232, y + 72);
+
+        ctx.textAlign = 'right'; ctx.font = `900 40px ${FONT}`;
+        ctx.fillText(`${city.count} ${t('cTravelUnit')}`, 948, y + 72);
+        ctx.restore();
+      });
     }
   }
 
@@ -618,7 +656,6 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
   else if (slideId === 'topOshi') {
     const pTop = easeOutCubic(subT(tVal, 0.0, 0.35));
     const pImg = easeOutCubic(subT(tVal, 0.12, 0.62));
-    const pBadge = easeOutBack(subT(tVal, 0.38, 0.72));
     const pText = easeOutCubic(subT(tVal, 0.45, 0.92));
 
     ctx.save();
@@ -636,26 +673,20 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     drawFramedImage(ctx, photo, 92, 430, 860, 680, 42, state.imageMeta.topOshi, 1 + (1 - pImg) * 0.08);
     ctx.restore();
 
-    if (pBadge > 0.02) {
-      ctx.save();
-      ctx.translate(220, 492); ctx.scale(pBadge, pBadge); ctx.translate(-220, -492);
-      drawPill(ctx, t('cTopBadge'), 124, 464, pal.isLight ? '#17161B' : '#FFFFFF', pal.isLight ? '#FFFFFF' : '#111114', 30);
-      ctx.restore();
-    }
-
     ctx.save();
     ctx.globalAlpha = pText; ctx.translate(0, (1 - pText) * 34);
     ctx.fillStyle = pal.ink; ctx.font = `900 84px ${FONT}`; ctx.textAlign = 'left';
-    ctx.fillText((state.topOshiName || t('cTopFallback')).slice(0, 16), 92, 1235);
-    if (state.topOshiGroup) {
-      ctx.fillStyle = pal.primary; ctx.font = `800 34px ${FONT}`;
-      ctx.fillText(state.topOshiGroup, 92, 1292);
+    ctx.fillText((state.topOshiName || t('cTopFallback')).slice(0, 16), 92, 1242);
+    const groupText = (state.topOshiGroup || '').trim();
+    if (groupText) {
+      ctx.fillStyle = pal.primary; ctx.font = `800 36px ${FONT}`;
+      ctx.fillText(groupText, 92, 1304);
     }
-    if (state.topOshiMeta) {
-      drawPill(ctx, state.topOshiMeta, 92, 1320, pal.isLight ? pal.softTint : 'rgba(255,255,255,0.14)', pal.ink, 28);
+    const quoteText = (state.topOshiQuote || '').trim();
+    if (quoteText) {
+      ctx.fillStyle = pal.muted; ctx.font = `600 38px ${FONT}`;
+      drawWrappedText(ctx, `「${quoteText}」`, 92, groupText ? 1384 : 1336, 896, 58, 3);
     }
-    ctx.fillStyle = pal.muted; ctx.font = `600 36px ${FONT}`;
-    drawWrappedText(ctx, `「${state.topOshiQuote}」`, 92, 1445, 896, 54, 3);
     ctx.restore();
   }
 
@@ -672,10 +703,12 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     ctx.fillText(t('cNewTitle'), 92, 442);
     ctx.restore();
 
+    const reasonText = (state.newOshiReason || '').trim();
     const photo = state.images.newOshi || state.demoImages.newOshi;
+    const polaroidCy = reasonText ? 815 : 950;
     ctx.save();
     ctx.globalAlpha = clamp01(pCard);
-    ctx.translate(W / 2, 815 + (1 - pCard) * 70);
+    ctx.translate(W / 2, polaroidCy + (1 - pCard) * 70);
     ctx.rotate(-0.028 - (1 - pCard) * 0.08);
     const sc = 0.88 + 0.12 * pCard;
     ctx.scale(sc, sc);
@@ -692,72 +725,35 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     ctx.fillText('NEW!', 332, 286);
     ctx.restore();
 
-    ctx.save();
-    ctx.globalAlpha = pBox; ctx.translate(0, (1 - pBox) * 42);
-    roundRectPath(ctx, 92, 1205, 896, 340, 32);
-    ctx.fillStyle = pal.isLight ? pal.surface : 'rgba(255,255,255,0.10)'; ctx.fill();
-    if (pal.isLight) { ctx.strokeStyle = 'rgba(23,22,27,0.12)'; ctx.lineWidth = 2; ctx.stroke(); }
-    const newGroup = (state.newOshiGroup || '').trim();
-    ctx.textAlign = 'left';
-    if (newGroup) {
-      ctx.fillStyle = pal.primary; ctx.font = `800 32px ${FONT}`;
-      ctx.fillText(newGroup, 136, 1278);
-      ctx.fillStyle = pal.ink; ctx.font = `600 35px ${FONT}`;
-      drawWrappedText(ctx, state.newOshiReason, 136, 1346, 808, 56, 4);
-    } else {
+    if (reasonText) {
+      ctx.save();
+      ctx.globalAlpha = pBox; ctx.translate(0, (1 - pBox) * 42);
+      roundRectPath(ctx, 92, 1205, 896, 340, 32);
+      ctx.fillStyle = pal.isLight ? pal.surface : 'rgba(255,255,255,0.10)'; ctx.fill();
+      if (pal.isLight) { ctx.strokeStyle = 'rgba(23,22,27,0.12)'; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.textAlign = 'left';
       ctx.fillStyle = pal.ink; ctx.font = `600 36px ${FONT}`;
-      drawWrappedText(ctx, state.newOshiReason, 136, 1296, 808, 58, 4);
+      drawWrappedText(ctx, reasonText, 136, 1296, 808, 58, 4);
+      ctx.restore();
     }
-    ctx.restore();
   }
 
-  // ---------- SLIDE 5: HEARTBEAT QUOTE / SONG ----------
-  else if (slideId === 'highlight') {
-    const pTop = easeOutCubic(subT(tVal, 0.0, 0.38));
-    const pBody = easeOutCubic(subT(tVal, 0.25, 0.8));
-    const bigHead = { fansa: 'HEARTBEAT\nMOMENT', song: 'ON REPEAT\nALL YEAR', quote: 'WORDS TO\nREMEMBER' };
-    const pills = t('cHighPills');
-
-    ctx.save();
-    ctx.globalAlpha = pTop; ctx.translate(0, (1 - pTop) * 32);
-    drawPill(ctx, pills[state.highlightType] || pills.fansa, 92, 265, pal.primary, pal.onPrimary, 30);
-    ctx.fillStyle = pal.ink; ctx.font = `900 94px ${FONT}`; ctx.textAlign = 'left';
-    drawWrappedText(ctx, bigHead[state.highlightType] || bigHead.fansa, 92, 445, 900, 108, 2);
-    ctx.restore();
-
-    ctx.save();
-    ctx.globalAlpha = pBody; ctx.translate(0, (1 - pBody) * 50);
-    roundRectPath(ctx, 92, 645, 896, 875, 42);
-    ctx.fillStyle = pal.isLight ? pal.surface : 'rgba(255,255,255,0.10)'; ctx.fill();
-    if (pal.isLight) { ctx.strokeStyle = 'rgba(23,22,27,0.12)'; ctx.lineWidth = 2; ctx.stroke(); }
-
-    ctx.fillStyle = pal.primary; ctx.font = `900 180px Georgia, serif`; ctx.fillText('“', 132, 820);
-    ctx.fillStyle = pal.primary; ctx.font = `800 38px ${FONT}`; ctx.fillText(state.highlightTitle, 142, 875);
-    ctx.fillStyle = pal.ink; ctx.font = `700 46px ${FONT}`;
-    drawWrappedText(ctx, state.highlightQuote, 142, 970, 796, 74, 6);
-
-    ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.14)' : 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(142, 1415); ctx.lineTo(938, 1415); ctx.stroke();
-    ctx.fillStyle = pal.muted; ctx.font = `700 30px ${FONT_MONO}`;
-    ctx.fillText(state.highlightSub, 142, 1475);
-    ctx.restore();
-  }
-
-  // ---------- SLIDE 6: PHOTO OF THE YEAR ----------
+  // ---------- SLIDE 5: PHOTO OF THE YEAR ----------
   else if (slideId === 'photo') {
     const pTop = easeOutCubic(subT(tVal, 0.0, 0.35));
     const pFrame = easeOutCubic(subT(tVal, 0.14, 0.7));
 
     ctx.save();
     ctx.globalAlpha = pTop;
-    drawPill(ctx, '05 // PHOTO OF THE YEAR', 92, 265, pal.primary, pal.onPrimary, 30);
+    drawPill(ctx, t('cPhotoPill'), 92, 265, pal.primary, pal.onPrimary, 30);
     ctx.fillStyle = pal.ink; ctx.font = `900 64px ${FONT}`; ctx.textAlign = 'left';
     ctx.fillText(t('cPhotoTitle'), 92, 412);
     ctx.restore();
 
     const photo = state.images.photo || state.demoImages.photo;
     const meta = state.imageMeta.photo;
-    const lay = getPhotoAdaptiveLayout(photo, meta);
+    const captionText = (state.photoCaption || '').trim();
+    const lay = getPhotoAdaptiveLayout(photo, meta, captionText.length > 0);
 
     ctx.save();
     ctx.globalAlpha = pFrame; ctx.translate(0, (1 - pFrame) * 44);
@@ -777,44 +773,39 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
 
     drawFramedImage(ctx, photo, lay.imgBox.x, lay.imgBox.y, lay.imgBox.w, lay.imgBox.h, 24, meta, 1 + (1 - pFrame) * 0.06);
 
-    const textLeft = lay.imgBox.x + 6, textRight = lay.imgBox.x + lay.imgBox.w - 6;
-    ctx.fillStyle = pal.isLight ? '#17161B' : '#FFFFFF';
-    ctx.font = `800 32px ${FONT_MONO}`; ctx.textAlign = 'left';
-    ctx.fillText(state.photoPlace || 'LIVE VENUE', textLeft, lay.metaY);
-    ctx.fillStyle = pal.primary; ctx.textAlign = 'right';
-    ctx.fillText(state.photoDate || `${state.year}`, textRight, lay.metaY);
-
-    ctx.fillStyle = pal.isLight ? '#4B4852' : 'rgba(255,255,255,0.84)';
-    ctx.font = `600 34px ${FONT}`; ctx.textAlign = 'left';
-    drawWrappedText(ctx, state.photoCaption, textLeft, lay.captionY, lay.imgBox.w - 12, 50, lay.captionLines);
+    if (captionText) {
+      const textLeft = lay.imgBox.x + 10;
+      ctx.fillStyle = pal.isLight ? '#38363E' : 'rgba(255,255,255,0.90)';
+      ctx.font = `600 36px ${FONT}`; ctx.textAlign = 'left';
+      drawWrappedText(ctx, captionText, textLeft, lay.captionY, lay.imgBox.w - 20, 54, lay.captionLines);
+    }
     ctx.restore();
   }
 
-  // ---------- SLIDE 7: OSHI PERSONA ----------
-  else if (slideId === 'persona') {
-    const persona = computePersona();
+  // ---------- SLIDE 6: 2027 BLESSING CARD ----------
+  else if (slideId === 'blessing') {
+    const nextYear = Number(state.year) + 1;
     const pCard = easeOutCubic(subT(tVal, 0.06, 0.56));
-    const pWord = easeOutBack(subT(tVal, 0.18, 0.64));
-    const pMid = easeOutCubic(subT(tVal, 0.36, 0.78));
-    const pBot = easeOutCubic(subT(tVal, 0.54, 0.94));
+    const pYear = easeOutBack(subT(tVal, 0.16, 0.62));
+    const pMsg = easeOutCubic(subT(tVal, 0.34, 0.82));
 
-    drawPill(ctx, t('cPersonaPill')(state.year), 92, 265, pal.primary, pal.onPrimary, 30);
+    drawPill(ctx, t('cBlessingPill')(state.year), 92, 265, pal.primary, pal.onPrimary, 30);
 
     const cx = W / 2;
-    const cardX = 92, cardY = 370, cardW = 896, cardH = 845;
+    const cardX = 92, cardY = 385, cardW = 896, cardH = 1120;
 
-    // Soft atmospheric Oshi glow behind the card (no solid white circle)
+    // Soft atmospheric Oshi glow behind the card
     ctx.save();
-    ctx.globalAlpha = pCard * (pal.isLight ? 0.24 : 0.42);
-    const aura = ctx.createRadialGradient(cx, 660, 40, cx, 660, 460);
+    ctx.globalAlpha = pCard * (pal.isLight ? 0.24 : 0.44);
+    const aura = ctx.createRadialGradient(cx, cardY + cardH * 0.45, 40, cx, cardY + cardH * 0.45, 500);
     aura.addColorStop(0, pal.primary);
     aura.addColorStop(0.55, pal.accent);
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = aura;
-    ctx.fillRect(0, 220, W, 1020);
+    ctx.fillRect(0, 220, W, 1320);
     ctx.restore();
 
-    // Main Collectible Persona Card
+    // Main Collectible 2027 Blessing Card
     ctx.save();
     ctx.globalAlpha = pCard;
     ctx.translate(0, (1 - pCard) * 38);
@@ -829,8 +820,8 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
       ctx.shadowBlur = 0;
     } else {
       const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
-      cardGrad.addColorStop(0, 'rgba(26,26,36,0.86)');
-      cardGrad.addColorStop(1, 'rgba(14,14,20,0.90)');
+      cardGrad.addColorStop(0, 'rgba(26,26,36,0.88)');
+      cardGrad.addColorStop(1, 'rgba(14,14,20,0.92)');
       ctx.fillStyle = cardGrad;
       ctx.shadowColor = 'rgba(0,0,0,0.42)';
       ctx.shadowBlur = 44;
@@ -839,16 +830,16 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
       ctx.shadowBlur = 0;
     }
 
-    // Clipped subtle top Oshi-tinted wash inside card
+    // Clipped soft radial wash inside card
     ctx.save();
     roundRectPath(ctx, cardX, cardY, cardW, cardH, 42);
     ctx.clip();
-    const topWash = ctx.createRadialGradient(cx, cardY + 250, 20, cx, cardY + 250, 460);
+    const topWash = ctx.createRadialGradient(cx, cardY + 340, 20, cx, cardY + 340, 500);
     topWash.addColorStop(0, pal.primary);
     topWash.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.globalAlpha = pCard * (pal.isLight ? 0.12 : 0.22);
     ctx.fillStyle = topWash;
-    ctx.fillRect(cardX, cardY, cardW, 520);
+    ctx.fillRect(cardX, cardY, cardW, 680);
     ctx.restore();
 
     // Crisp gradient / editorial card border
@@ -870,7 +861,7 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     ctx.textAlign = 'left';
     ctx.fillStyle = pal.primary;
     ctx.font = `800 25px ${FONT_MONO}`;
-    ctx.fillText(`OSHI ARCHETYPE // ${state.year}`, cardX + 52, cardY + 68);
+    ctx.fillText(`OSHI BLESSING // ${nextYear}`, cardX + 52, cardY + 68);
     ctx.textAlign = 'right';
     ctx.fillStyle = pal.muted;
     ctx.font = `700 26px ${FONT}`;
@@ -883,136 +874,83 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     ctx.lineTo(cardX + cardW - 52, cardY + 98);
     ctx.stroke();
 
-    // Word of the Year Typographic Showcase (editorial bracket frame, no white circle)
-    const word = (state.wordOfYear || '推').trim().slice(0, 4);
-    const wordFontSize = word.length <= 2 ? 124 : (word.length === 3 ? 102 : 84);
+    // Editorial 2027 Year Emblem (pure typography + subtle stars, no circle)
     ctx.save();
-    const wordCy = cardY + 286;
-    ctx.translate(cx, wordCy);
-    const sc = Math.max(0.01, pWord);
+    const yearY = cardY + 318;
+    ctx.translate(cx, yearY);
+    const sc = Math.max(0.01, pYear);
     ctx.scale(sc, sc);
-    ctx.translate(-cx, -wordCy);
+    ctx.translate(-cx, -yearY);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = pal.muted;
-    ctx.font = `700 28px ${FONT}`;
-    ctx.fillText(t('cCoverStat3'), cx, wordCy - 122);
-
-    ctx.font = `900 ${wordFontSize}px ${FONT}`;
-    const wordW = ctx.measureText(word).width;
-    const frameW = Math.max(320, Math.min(740, wordW + 148));
-    const frameH = 184;
-    const frameX = cx - frameW / 2;
-    const frameY = wordCy - frameH / 2 + 8;
-
-    // Subtle tinted translucent plaque (blends cleanly with both dark & editorial themes)
-    roundRectPath(ctx, frameX, frameY, frameW, frameH, 28);
-    ctx.fillStyle = pal.softTint;
-    ctx.globalAlpha = pCard * (pal.isLight ? 0.62 : 0.42);
-    ctx.fill();
-    ctx.globalAlpha = pCard;
-
-    // Crisp corner brackets in Oshi Color
-    const bLen = 30;
-    ctx.strokeStyle = pal.primary;
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    // top-left
-    ctx.moveTo(frameX + bLen, frameY); ctx.lineTo(frameX + 12, frameY);
-    ctx.quadraticCurveTo(frameX, frameY, frameX, frameY + 12); ctx.lineTo(frameX, frameY + bLen);
-    // top-right
-    ctx.moveTo(frameX + frameW - bLen, frameY); ctx.lineTo(frameX + frameW - 12, frameY);
-    ctx.quadraticCurveTo(frameX + frameW, frameY, frameX + frameW, frameY + 12); ctx.lineTo(frameX + frameW, frameY + bLen);
-    // bottom-left
-    ctx.moveTo(frameX, frameY + frameH - bLen); ctx.lineTo(frameX, frameY + frameH - 12);
-    ctx.quadraticCurveTo(frameX, frameY + frameH, frameX + 12, frameY + frameH); ctx.lineTo(frameX + bLen, frameY + frameH);
-    // bottom-right
-    ctx.moveTo(frameX + frameW, frameY + frameH - bLen); ctx.lineTo(frameX + frameW, frameY + frameH - 12);
-    ctx.quadraticCurveTo(frameX + frameW, frameY + frameH, frameX + frameW - 12, frameY + frameH); ctx.lineTo(frameX + frameW - bLen, frameY + frameH);
-    ctx.stroke();
-
-    // Accent sparkles around the word frame
     ctx.fillStyle = pal.primary;
-    drawStar4(ctx, frameX + frameW + 24, frameY + 26, 16);
-    ctx.fillStyle = pal.isLight ? pal.accent : pal.accent2;
-    drawStar4(ctx, frameX - 24, frameY + frameH - 24, 13);
+    ctx.globalAlpha = pCard * (pal.isLight ? 0.14 : 0.22);
+    ctx.font = `900 184px ${FONT_MONO}`;
+    ctx.fillText(String(nextYear), cx, yearY + 26);
 
-    // Hero Word text
-    ctx.fillStyle = pal.ink;
-    ctx.font = `900 ${wordFontSize}px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(word, cx, frameY + frameH / 2 + 4);
-    ctx.textBaseline = 'alphabetic';
+    ctx.globalAlpha = pCard;
+    ctx.fillStyle = pal.primary;
+    ctx.font = `800 40px ${FONT}`;
+    ctx.fillText(t('cBlessingLead')(state.year), cx, yearY + 8);
+
+    drawStar4(ctx, cx - 230, yearY - 56, 15);
+    ctx.fillStyle = pal.isLight ? pal.accent : pal.accent2;
+    drawStar4(ctx, cx + 236, yearY + 38, 12);
     ctx.restore();
 
-    // Center star divider
-    const divY = cardY + 425;
+    // Delicate center star divider
+    const divY = cardY + 412;
     ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.12)' : 'rgba(255,255,255,0.14)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cardX + 96, divY); ctx.lineTo(cx - 32, divY);
-    ctx.moveTo(cx + 32, divY); ctx.lineTo(cardX + cardW - 96, divY);
+    ctx.moveTo(cardX + 128, divY); ctx.lineTo(cx - 36, divY);
+    ctx.moveTo(cx + 36, divY); ctx.lineTo(cardX + cardW - 128, divY);
     ctx.stroke();
     ctx.fillStyle = pal.primary;
-    drawStar4(ctx, cx, divY, 11);
+    drawStar4(ctx, cx, divY, 12);
 
-    // Persona Title & Description
+    // 2027 Hero Blessing Message (vertically centered in the lower body)
     ctx.save();
-    ctx.globalAlpha = pCard * pMid;
-    ctx.translate(0, (1 - pMid) * 28);
+    ctx.globalAlpha = pCard * pMsg;
+    ctx.translate(0, (1 - pMsg) * 32);
     ctx.textAlign = 'center';
-    ctx.fillStyle = pal.muted;
-    ctx.font = `700 32px ${FONT}`;
-    ctx.fillText(t('cPersonaLead'), cx, cardY + 492);
 
-    const titleSize = persona.title.length > 9 ? 58 : 72;
-    ctx.font = `900 ${titleSize}px ${FONT}`;
-    const titleW = Math.min(760, ctx.measureText(persona.title).width);
-    // Oshi-colored accent underline bar for punchy emphasis while preserving max text contrast
-    roundRectPath(ctx, cx - titleW / 2 - 10, cardY + 594, titleW + 20, 10, 5);
+    const blessingText = state.blessing || pickRandomBlessing();
+    ctx.font = `900 54px ${FONT}`;
+    const bLines = wrapLines(ctx, blessingText, 736, 5);
+    const lineH = 88;
+    const blockH = bLines.length * lineH;
+    const textCenterY = cardY + 696;
+    const startTextY = textCenterY - blockH / 2 + 54;
+
+    // Subtle decorative quotation mark behind blessing
+    ctx.save();
+    ctx.globalAlpha = pCard * pMsg * (pal.isLight ? 0.13 : 0.20);
     ctx.fillStyle = pal.primary;
-    ctx.fill();
+    ctx.font = `900 200px Georgia, serif`;
+    ctx.fillText('“', cx, startTextY - 12);
+    ctx.restore();
 
     ctx.fillStyle = pal.ink;
-    ctx.fillText(persona.title, cx, cardY + 580);
-
-    ctx.fillStyle = pal.muted;
-    ctx.font = `600 34px ${FONT}`;
-    drawWrappedText(ctx, persona.desc, cx, cardY + 662, 770, 52, 3, 'center');
+    ctx.font = `900 54px ${FONT}`;
+    bLines.forEach((line, i) => ctx.fillText(line, cx, startTextY + i * lineH));
     ctx.restore();
 
-    ctx.restore();
-
-    // Bottom Accent Card: Next Year's Wish
-    ctx.save();
-    ctx.globalAlpha = pBot;
-    ctx.translate(0, (1 - pBot) * 44);
-    roundRectPath(ctx, 92, 1255, 896, 290, 36);
+    // Subtle bottom geometric star ornament inside card (clean visual anchor, no duplicate text)
+    const ornY = cardY + cardH - 102;
+    ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.10)' : 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cardX + 180, ornY); ctx.lineTo(cx - 46, ornY);
+    ctx.moveTo(cx + 46, ornY); ctx.lineTo(cardX + cardW - 180, ornY);
+    ctx.stroke();
     ctx.fillStyle = pal.primary;
-    ctx.fill();
+    drawStar4(ctx, cx, ornY, 10);
 
-    // Subtle corner sparkle accent
-    ctx.save();
-    ctx.globalAlpha = pBot * 0.22;
-    ctx.fillStyle = pal.onPrimary;
-    drawStar4(ctx, 924, 1318, 28);
-    ctx.restore();
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = pal.onPrimary;
-    ctx.globalAlpha = pBot * 0.88;
-    ctx.font = `800 30px ${FONT}`;
-    ctx.fillText(t('cWishLead')(state.year), 140, 1326);
-    ctx.globalAlpha = pBot;
-    ctx.font = `900 42px ${FONT}`;
-    const wishFallback = state.lang === 'ja' ? '来年も楽しく推し活！' : '繼續快樂追星！';
-    drawWrappedText(ctx, state.nextYearWish || wishFallback, 140, 1406, 780, 58, 2);
     ctx.restore();
   }
 
-  // ---------- SLIDE 8: SUMMARY CARD ----------
+  // ---------- SLIDE 7: SUMMARY CARD ----------
   else if (slideId === 'summary') {
     const pTop = easeOutCubic(subT(tVal, 0.0, 0.35));
     const pCard = easeOutCubic(subT(tVal, 0.14, 0.72));
@@ -1058,22 +996,26 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     ctx.restore();
     drawFramedImage(ctx, oshiPhoto, avX, avY, avSize, avSize, avSize / 2, state.imageMeta.topOshi, 1, true);
 
+    const groupText = (state.topOshiGroup || '').trim();
     ctx.textAlign = 'left';
     ctx.fillStyle = pal.primary; ctx.font = `800 28px ${FONT}`;
-    ctx.fillText(t('cTopBadge'), 308, 1014);
+    ctx.fillText(t('cTopBadge'), 308, groupText ? 1014 : 1030);
     ctx.fillStyle = pal.ink; ctx.font = `900 54px ${FONT}`;
-    ctx.fillText((state.topOshiName || '—').slice(0, 14), 308, 1078);
-    if (state.topOshiGroup || state.topOshiMeta) {
+    ctx.fillText((state.topOshiName || '—').slice(0, 14), 308, groupText ? 1078 : 1094);
+    if (groupText) {
       ctx.fillStyle = pal.muted; ctx.font = `600 28px ${FONT}`;
-      ctx.fillText((state.topOshiGroup || state.topOshiMeta).slice(0, 26), 308, 1120);
+      ctx.fillText(groupText.slice(0, 26), 308, 1120);
     }
 
     // Divider
     ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.12)' : 'rgba(255,255,255,0.15)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(124, 1172); ctx.lineTo(956, 1172); ctx.stroke();
 
-    // 2-Column Details Grid (clean visual recap without duplicating Slide 7)
+    // 2-Column Details Grid
     const yInfo = 1234;
+    const totalTrips = getTotalTrips();
+    const validPlaces = state.enabled.travel ? getValidCities() : [];
+    const hasTrips = totalTrips > 0 && validPlaces.length > 0;
     const hasNewOshi = state.enabled.newOshi && !!(state.newOshiName && state.newOshiName.trim());
     ctx.textAlign = 'left';
     if (hasNewOshi) {
@@ -1081,29 +1023,43 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
       ctx.fillStyle = pal.primary; ctx.font = `900 42px ${FONT}`;
       ctx.fillText(state.newOshiName.trim().slice(0, 12), 124, yInfo + 58);
 
-      ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cSumTrips'), 124, yInfo + 148);
-      ctx.fillStyle = pal.ink; ctx.font = `900 42px ${FONT}`;
-      ctx.fillText(t('cSumTripsVal')(state.trips, state.shows), 124, yInfo + 206);
-    } else {
+      if (hasTrips) {
+        ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cSumTrips'), 124, yInfo + 148);
+        ctx.fillStyle = pal.ink; ctx.font = `900 44px ${FONT}`;
+        ctx.fillText(t('cSumTripsVal')(totalTrips), 124, yInfo + 206);
+      } else {
+        ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cSumOnlineLabel'), 124, yInfo + 148);
+        ctx.fillStyle = pal.ink; ctx.font = `900 40px ${FONT}`;
+        ctx.fillText(t('cSumOnlineVal'), 124, yInfo + 206);
+      }
+    } else if (hasTrips) {
       ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cCoverStat1'), 124, yInfo);
       ctx.fillStyle = pal.primary; ctx.font = `900 48px ${FONT}`;
-      ctx.fillText(`${state.trips} ${t('cTravelUnit')}`, 124, yInfo + 62);
+      ctx.fillText(`${totalTrips} ${t('cTravelUnit')}`, 124, yInfo + 62);
 
       ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cCoverStat2'), 124, yInfo + 148);
       ctx.fillStyle = pal.ink; ctx.font = `900 48px ${FONT}`;
-      ctx.fillText(`${state.shows} ${state.lang === 'ja' ? '公演' : '場'}`, 124, yInfo + 210);
+      ctx.fillText(`${validPlaces.length} ${t('cCoverPlaceUnit')}`, 124, yInfo + 210);
+    } else {
+      ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cSumOnlineLabel'), 124, yInfo);
+      ctx.fillStyle = pal.primary; ctx.font = `900 42px ${FONT}`;
+      ctx.fillText(t('cSumOnlineVal'), 124, yInfo + 60);
+
+      ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cSumOnlineHeartLabel'), 124, yInfo + 148);
+      ctx.fillStyle = pal.ink; ctx.font = `900 42px ${FONT}`;
+      ctx.fillText(t('cSumOnlineHeartVal'), 124, yInfo + 208);
     }
 
     // Subtle vertical divider between columns
     ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.10)' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(532, 1208); ctx.lineTo(532, 1468); ctx.stroke();
 
-    ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cSumPlaces'), 568, yInfo);
-    const top3 = (state.cities || [])
-      .filter(c => c.name && c.name.trim())
+    const top3 = validPlaces
+      .slice()
       .sort((a, b) => (Number(b.count) || 0) - (Number(a.count) || 0))
       .slice(0, 3);
-    if (top3.length > 0) {
+    if (hasTrips && top3.length > 0) {
+      ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cSumPlaces'), 568, yInfo);
       top3.forEach((c, i) => {
         const rowY = yInfo + 62 + i * 64;
         ctx.textAlign = 'left';
@@ -1116,9 +1072,10 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
         ctx.fillText(`×${c.count}`, 956, rowY);
       });
     } else {
+      ctx.fillStyle = pal.muted; ctx.font = `700 27px ${FONT}`; ctx.fillText(t('cSumOnlineTitle'), 568, yInfo);
       ctx.textAlign = 'left';
-      ctx.fillStyle = pal.muted; ctx.font = `700 30px ${FONT}`;
-      drawWrappedText(ctx, t('cTravelEmpty'), 568, yInfo + 62, 384, 46, 3);
+      ctx.fillStyle = pal.ink; ctx.font = `700 31px ${FONT}`;
+      drawWrappedText(ctx, t('cTravelEmpty'), 568, yInfo + 64, 384, 50, 3);
     }
 
     ctx.restore();

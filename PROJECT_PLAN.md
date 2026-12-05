@@ -10,27 +10,26 @@ A client-side, bilingual (**Traditional Chinese / Japanese**) web app that turns
 Instead of feeling like a sterile "image generator with form parameters," the site guides fans through a warm, conversational **Year-End Fandom Interview (年度追星訪談)**, then plays back their year as a **full-screen animated vertical Story sequence** with their chosen **Oshi Color (本命應援色 / 推しカラー)** and visual theme.
 
 ### Two-Stage User Flow
-1. **Stage 1 — Interactive Card-by-Card Interview (No Spoilers)**
-   - Opens with a clean **Welcome Card** (`開始回顧 →`), then steps through `Q1`–`Q7` **one focused card at a time** with a progress bar, clickable jump pills, and one-tap **Skip** buttons on optional slides so it feels like a playful quiz rather than a long survey.
+1. **Stage 1 — Interactive 5-Step Card-by-Card Interview (No Spoilers)**
+   - Opens with a clean review-style **Welcome Screen** (`開始回顧 →` with staggered bottom-up reveal), then steps through `Q1`–`Q5` **one compact card at a time** with a unified rose-pink ambient theme, Yes/No gates on Q2 (`今年追星的軌跡`) and Q4 (`今年有推し新發現嗎？`), tactile `−`/`+` city steppers, and clean optional skip flows.
    - Photos are uploaded locally in the browser and immediately framed via an interactive **drag-to-focus & zoom cropper modal**.
    - **Visual style & Oshi Color pickers are intentionally hidden during Stage 1** so users focus on their memories first.
    - Returning from playback lands directly on the matching question step with a 1-tap `▶ 播放` quick-return header button.
-2. **Stage 2 — Ceremonial Reveal & Animated 9:16 Playback Theater**
-   - Clicking **"準備好啦，開始播放！"** triggers a calm **2.5s ceremonial reveal splash** (Oshi-colored ambient glow, title, progress bar, optional skip).
-   - Slides auto-play from Slide 1 → Slide 8 with smooth `requestAnimationFrame` Canvas entrance animations (count-up expedition numbers, staggered city ranking bars, Polaroid swing-in, portrait zoom-settle, persona aura burst).
-   - Native Story gestures: **tap left/right** to step, **press & hold** to pause, keyboard arrows / Space / Esc support, **IG Safe Area overlay toggle**, live **Visual Style & Oshi Color drawer**, and **single or batch `1080×1920` PNG export**.
+2. **Stage 2 — Ceremonial Reveal & Immersive Full-Bleed 9:16 Playback Theater**
+   - Clicking **"準備好了，開始播放！"** triggers a calm **2.5s ceremonial reveal splash** (Oshi-colored ambient glow, title, progress bar, optional skip).
+   - Slides auto-play from Slide 1 → Slide 7 inside an edge-to-edge full-screen mobile / maximized desktop theater with frosted-glass top controls and bottom action buttons seamlessly blended into the active wrap-up background (adapting to dark `pop`/`y2k` and light `editorial` themes).
+   - Native Story gestures: **tap left/right** to step, **press & hold** to pause, keyboard arrows / Space / Esc support, floating **Visual Style & Oshi Color drawer**, and **single or batch `1080×1920` PNG export**.
 
-### 8-Slide Story Sequence (9:16 · `1080×1920`)
+### 7-Slide Story Sequence (9:16 · `1080×1920`)
 | # | Slide ID | Title (`zh` / `ja`) | Toggleable | Key Content |
 |---|---|---|---|---|
-| 1 | `cover` | 封面 / 表紙 | Required | Nickname, year, randomized opening quote preset, mini stats strip |
-| 2 | `travel` | 遠征與現場 / 遠征＆現場 | Optional | Count-up expedition count (`遠征`), total live shows (`現場`), auto-ranked Top 5 places/venues |
-| 3 | `topOshi` | 今年最愛 / 今年いちばんの推し | Required | Focal-point framed portrait, name, group/role, relationship record pill, message |
-| 4 | `newOshi` | 今年新發現 / 今年の新発見 | Optional | Tilted Polaroid reveal + discovery reason card (no subtitle line) |
-| 5 | `highlight` | 心動一刻 / 胸キュン | Optional | Pure typographic quote poster (`最難忘飯撒` / `循環神曲` / `難忘一句話`) — no photo |
-| 6 | `photo` | 年度神圖 / 今年の1枚 | Optional | Adaptive Photo of the Year showcase (landscape cinema 35mm / square / portrait / blurred contain) |
-| 7 | `persona` | 人格卡 / 推し活タイプ | Optional | Mystery auto-calculated Oshi Persona card with bracketed Word of the Year showcase + Next Year Wish accent card |
-| 8 | `summary` | 總結卡 / まとめ | Required | **Option A Layout (Streamlined)**: full-width 16:9 Photo of the Year banner + 1:1 circular Oshi avatar + New Oshi + Trips/Shows + Top 3 places (no Persona/Word/Wish duplication from Slide 7) |
+| 1 | `cover` | 封面 / 表紙 | Required | Nickname, `2026`, randomized opening quote, auto-derived 2-column travel stats (or warm memories strip if online-only) |
+| 2 | `travel` | 遠征與現場足跡 / 遠征＆現場レコード | Optional (Q2 Yes/No) | Auto-summed expedition total + ranked Top 5 places/venues bar chart (warm online-support card if 0 trips) |
+| 3 | `topOshi` | 今年最愛 / 今年いちばんの推し | Required (Q3) | Clean unobstructed focal-point framed portrait (no overlay badge), name, optional group/role, optional message |
+| 4 | `newOshi` | 今年新發現 / 今年の新発見 | Optional (Q4 Yes/No) | Q4 asks Yes/No first and reveals inputs only if Yes; tilted Polaroid reveal + optional discovery reason card |
+| 5 | `photo` | 年度神圖 / 今年の神ショット | Optional (Q5) | Adaptive Photo of the Year showcase + single optional memories/mood caption |
+| 6 | `blessing` | 2027 推し活祝福 / 2027 年の推し活祝福 | Auto-revealed | Clean collectible 2027 Blessing Card with editorial `2027` emblem + centered random 2027 fandom blessing |
+| 7 | `summary` | 總結卡 / まとめ | Required | **Option A Layout (Streamlined)**: full-width 16:9 Photo of the Year banner + 1:1 circular Oshi avatar + New Oshi (hidden if skipped) + auto-summed trips & Top 3 places (or warm online-support labels if 0 trips) |
 
 ### Visual Style System
 All 3 themes dynamically derive harmonious palettes from any user-picked **Oshi Color (推し色)** using HSL color math + WCAG-aware contrast text selection + subtle film-grain texture:

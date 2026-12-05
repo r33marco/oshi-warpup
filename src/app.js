@@ -254,7 +254,7 @@ document.getElementById('btnCropApply').onclick = () => {
 cropModal.addEventListener('click', (e) => { if (e.target === cropModal) closeCropModal(); });
 
 // --- Static Chrome i18n Sync ---
-const FORM_STEPS = ['cover', 'travel', 'topOshi', 'newOshi', 'highlight', 'photo', 'persona'];
+const FORM_STEPS = ['cover', 'travel', 'topOshi', 'newOshi', 'photo'];
 const STAGE_THEME = ['#FF3B7F', '#FB7185'];
 let formStep = 0; // 0 = Welcome Card, 1..7 = Q1..Q7
 let hasVisitedTheater = false;
@@ -297,7 +297,11 @@ function renderStepPills() {
   t('jumps').forEach(([slideId, label], idx) => {
     const stepNum = idx + 1;
     const isActive = formStep === stepNum;
-    const isSkipped = !state.enabled[slideId];
+    const isSkipped = slideId === 'newOshi'
+      ? state.newOshiChoice === 'no'
+      : slideId === 'travel'
+        ? state.travelChoice === 'no'
+        : !state.enabled[slideId];
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'shrink-0 px-3 py-1.5 rounded-full border font-semibold transition cursor-pointer flex items-center gap-1';
@@ -334,14 +338,11 @@ function syncStaticLanguageUI() {
   document.getElementById('btnLaunchPlayback').textContent = t('btnLaunch');
 
   document.getElementById('btnBackToForm').textContent = t('btnBack');
-  document.getElementById('lblStyleBtn').textContent = t('lblStyleBtn');
-  document.getElementById('lblSafeZone').textContent = t('lblSafeZone');
+  document.getElementById('lblStyleBtn').textContent = t('lblStyleBtnShort');
   document.getElementById('lblSwitchStyle').textContent = t('lblSwitchStyle');
   document.getElementById('lblOshiColor').textContent = t('lblOshiColor');
   document.getElementById('lblCustomColor').textContent = t('lblCustomColor');
   document.getElementById('holdIndicator').textContent = t('holdPaused');
-  document.getElementById('lblSafeTop').textContent = t('safeTop');
-  document.getElementById('lblSafeBot').textContent = t('safeBot');
   document.getElementById('btnReplay').textContent = t('btnReplay');
   document.getElementById('btnDownloadOne').textContent = t('btnDownloadOne');
   document.getElementById('btnDownloadAll').textContent = t('btnDownloadAll');
@@ -360,10 +361,16 @@ function syncStaticLanguageUI() {
     btn.style.background = active ? 'var(--step-accent, var(--primary))' : 'transparent';
     btn.style.color = active ? '#FFFFFF' : 'var(--muted-foreground)';
   });
+  const pal = getPalette(state.color, state.theme);
   document.querySelectorAll('.lang-theater-btn').forEach(btn => {
     const active = btn.dataset.lang === state.lang;
-    btn.style.background = active ? '#FFFFFF' : 'transparent';
-    btn.style.color = active ? '#111114' : '#FFFFFF';
+    if (pal.isLight) {
+      btn.style.background = active ? '#17161B' : 'transparent';
+      btn.style.color = active ? '#FFFFFF' : '#17161B';
+    } else {
+      btn.style.background = active ? '#FFFFFF' : 'transparent';
+      btn.style.color = active ? '#111114' : '#FFFFFF';
+    }
     btn.style.fontWeight = active ? '700' : '500';
   });
 
@@ -371,18 +378,17 @@ function syncStaticLanguageUI() {
 }
 
 function updateSummaryCounts() {
-  const n = getEnabledSlides().length;
-  document.getElementById('bottomSlideSummary').textContent = t('bottomSummary')(n);
   applyStageStepPalette(formStep);
 }
 
-function buildSectionWrapper(id, qNum, questionTitle, slideId, onText, offText, animate = false) {
+function buildSectionWrapper(id, qNum, questionTitle, slideId, onText, offText, animate = false, customToggle = false) {
   const def = SLIDE_DEFS.find(s => s.id === slideId);
-  const isOn = state.enabled[slideId];
+  const isOn = customToggle ? true : state.enabled[slideId];
   const sec = document.createElement('section');
   sec.id = id;
   sec.className = 'section-card space-y-4 sm:p-6' + (animate ? ' step-card-anim' : '');
 
+  const showHeaderToggle = def.optional && !customToggle;
   const header = document.createElement('div');
   header.className = 'space-y-2';
   header.innerHTML = `
@@ -391,7 +397,7 @@ function buildSectionWrapper(id, qNum, questionTitle, slideId, onText, offText, 
         <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold text-white shadow-xs" style="background:linear-gradient(135deg,var(--step-accent),var(--step-accent-2));">${qNum}</span>
         ${def.optional ? `<span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)]/80 border border-[var(--border)] text-[var(--muted-foreground)] font-medium">${t('tagOptional')}</span>` : ''}
       </div>
-      ${def.optional ? `
+      ${showHeaderToggle ? `
         <div class="flex items-center gap-2 shrink-0">
           <span class="text-xs text-[var(--muted-foreground)]">${isOn ? onText : offText}</span>
           <button type="button" class="toggle-pill" data-on="${isOn}" aria-label="toggle"></button>
@@ -400,7 +406,7 @@ function buildSectionWrapper(id, qNum, questionTitle, slideId, onText, offText, 
     </div>
     <h2 class="text-base sm:text-lg font-extrabold leading-snug tracking-tight">${questionTitle}</h2>
   `;
-  if (def.optional) {
+  if (showHeaderToggle) {
     header.querySelector('.toggle-pill').onclick = () => {
       state.enabled[slideId] = !state.enabled[slideId];
       renderAllFormSections(false);
@@ -479,7 +485,7 @@ function renderAllFormSections(animate = false) {
   btnNext.classList.toggle('hidden', isLastStep);
   btnLaunch.classList.toggle('hidden', !isLastStep);
 
-  if (def.optional && isOn) {
+  if (def.optional && isOn && activeSlideId !== 'newOshi' && activeSlideId !== 'travel') {
     btnSkip.classList.remove('hidden');
     btnSkip.textContent = isLastStep ? t('btnSkipAndPlay') : t('btnSkipStep');
   } else {
@@ -489,88 +495,145 @@ function renderAllFormSections(animate = false) {
   const container = document.getElementById('activeStepHost');
   container.innerHTML = '';
 
-  // Q1. Cover
+  // Q1. Cover: Nickname only
   if (activeSlideId === 'cover') {
     const { sec, body } = buildSectionWrapper('sec-cover', 'Q1', t('q1Title'), 'cover', '', '', animate);
-    const subLen = String(state.coverSubtitle || '').length;
     body.innerHTML = `
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="sm:col-span-2">${fieldHtml(t('q1Name'), 'userName', t('q1NamePh'), 'text', 18)}</div>
-        <div>${fieldHtml(t('q1Year'), 'year', '2026', 'text', 6)}</div>
-      </div>
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[var(--foreground)]/85">${t('q1Sub')}</span>
-          <div class="flex items-center gap-2 shrink-0">
-            <span data-counter-for="coverSubtitle" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${subLen} / 48</span>
-            <button type="button" id="btnRandomSubtitle" class="text-xs font-semibold hover:underline cursor-pointer" style="color:var(--step-accent);">${t('q1Roll')}</button>
-          </div>
-        </div>
-        <textarea data-key="coverSubtitle" maxlength="48" class="input-field">${escapeAttr(state.coverSubtitle)}</textarea>
-      </div>
+      ${fieldHtml(t('q1Name'), 'userName', t('q1NamePh'), 'text', 18)}
     `;
-    body.querySelector('#btnRandomSubtitle').onclick = () => {
-      state.coverSubtitle = pickRandomSubtitle(state.lang, state.coverSubtitle);
-      userEditedFields.delete('coverSubtitle');
-      const ta = body.querySelector('textarea[data-key="coverSubtitle"]');
-      ta.value = state.coverSubtitle;
-      const cnt = body.querySelector('[data-counter-for="coverSubtitle"]');
-      if (cnt) cnt.textContent = `${state.coverSubtitle.length} / 48`;
-    };
     container.appendChild(sec);
   }
 
-  // Q2. 遠征 & 現場 (Universal for HK / TW / JP!)
+  // Q2. Travel: Ask Yes / No first (like Q4), only open city inputs if Yes!
   else if (activeSlideId === 'travel') {
-    const { sec, body } = buildSectionWrapper('sec-travel', 'Q2', t('q2Title'), 'travel', t('q2On'), t('q2Off'), animate);
-    if (isOn) {
-      body.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${fieldHtml(t('q2Trips'), 'trips', '6', 'number')}
-          ${fieldHtml(t('q2Shows'), 'shows', '11', 'number')}
-        </div>
-        <div class="space-y-2 pt-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-[var(--foreground)]/85">${t('q2Places')}</span>
-            <button type="button" id="btnAddCity" class="text-xs font-semibold hover:underline cursor-pointer shrink-0" style="color:var(--step-accent);">${t('q2AddPlace')}</button>
-          </div>
-          <div id="cityList" class="space-y-2"></div>
-        </div>
+    const { sec, body } = buildSectionWrapper('sec-travel', 'Q2', t('q2Title'), 'travel', '', '', animate, true);
+    const [c1, c2] = STAGE_THEME;
+    const isYes = state.travelChoice === 'yes' && state.enabled.travel;
+    const isNo = state.travelChoice === 'no';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'text-xs font-semibold text-[var(--muted-foreground)]';
+    prompt.textContent = t('q2Prompt');
+    body.appendChild(prompt);
+
+    const choiceRow = document.createElement('div');
+    choiceRow.className = 'grid grid-cols-2 gap-2.5';
+    choiceRow.innerHTML = `
+      <button type="button" id="btnTravelYes" class="py-3 px-3 rounded-2xl border text-xs sm:text-sm font-bold transition cursor-pointer">${t('q2Yes')}</button>
+      <button type="button" id="btnTravelNo" class="py-3 px-3 rounded-2xl border text-xs sm:text-sm font-bold transition cursor-pointer">${t('q2No')}</button>
+    `;
+    const btnYes = choiceRow.querySelector('#btnTravelYes');
+    const btnNo = choiceRow.querySelector('#btnTravelNo');
+
+    if (isYes) {
+      btnYes.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+      btnYes.style.borderColor = 'transparent';
+      btnYes.style.color = '#FFFFFF';
+      btnNo.style.background = 'var(--background)';
+      btnNo.style.borderColor = 'var(--border)';
+      btnNo.style.color = 'var(--muted-foreground)';
+    } else if (isNo) {
+      btnNo.style.background = 'var(--accent)';
+      btnNo.style.borderColor = 'var(--step-accent)';
+      btnNo.style.color = 'var(--foreground)';
+      btnYes.style.background = 'var(--background)';
+      btnYes.style.borderColor = 'var(--border)';
+      btnYes.style.color = 'var(--foreground)';
+    } else {
+      btnYes.style.background = 'var(--background)';
+      btnYes.style.borderColor = 'var(--border)';
+      btnYes.style.color = 'var(--foreground)';
+      btnNo.style.background = 'var(--background)';
+      btnNo.style.borderColor = 'var(--border)';
+      btnNo.style.color = 'var(--foreground)';
+    }
+
+    btnYes.onclick = () => {
+      state.travelChoice = 'yes';
+      state.enabled.travel = true;
+      if (!state.cities || state.cities.length === 0) {
+        state.cities = [{ name: '', count: 1 }];
+      }
+      updateSummaryCounts();
+      renderAllFormSections(false);
+    };
+    btnNo.onclick = () => {
+      state.travelChoice = 'no';
+      state.enabled.travel = false;
+      updateSummaryCounts();
+      goToFormStep(formStep + 1);
+    };
+    body.appendChild(choiceRow);
+
+    if (isYes) {
+      const fieldsWrap = document.createElement('div');
+      fieldsWrap.className = 'space-y-2.5 pt-1 step-card-anim';
+      fieldsWrap.innerHTML = `
+        <div class="text-xs font-semibold text-[var(--foreground)]/85">${t('q2Places')}</div>
+        <div id="cityList" class="space-y-2"></div>
+        <button type="button" id="btnAddCity" class="w-full py-2.5 px-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)]/75 hover:bg-[var(--accent)] text-xs font-semibold transition cursor-pointer" style="color:var(--step-accent);">${t('q2AddPlace')}</button>
       `;
-      const cityList = body.querySelector('#cityList');
+      const cityList = fieldsWrap.querySelector('#cityList');
+      const btnAddCity = fieldsWrap.querySelector('#btnAddCity');
       const renderCities = (focusLast = false) => {
         cityList.innerHTML = '';
         state.cities.forEach((c, idx) => {
           const row = document.createElement('div');
-          row.className = 'flex items-center gap-2 min-w-0';
+          row.className = 'flex items-center gap-1.5 min-w-0';
           row.innerHTML = `
             <input type="text" maxlength="18" value="${escapeAttr(c.name)}" placeholder="${escapeAttr(t('q2PlacePh'))}" class="input-field city-name" />
-            <input type="number" min="1" max="99" value="${c.count}" class="input-field city-count" />
-            <span class="text-xs text-[var(--muted-foreground)] shrink-0">${t('q2Unit')}</span>
-            <button type="button" class="px-2.5 py-2 rounded-lg border border-[var(--border)] text-xs hover:bg-[var(--accent)] cursor-pointer shrink-0 city-del">✕</button>
+            <div class="flex items-center rounded-xl border border-[var(--border)] bg-[var(--background)] shrink-0 overflow-hidden">
+              <button type="button" class="city-dec w-7 h-9 flex items-center justify-center text-sm font-bold hover:bg-[var(--accent)] cursor-pointer">−</button>
+              <span class="city-val w-7 text-center text-xs font-mono font-bold tabular-nums">${c.count}</span>
+              <button type="button" class="city-inc w-7 h-9 flex items-center justify-center text-sm font-bold hover:bg-[var(--accent)] cursor-pointer">＋</button>
+            </div>
+            <button type="button" class="w-8 h-9 rounded-xl border border-[var(--border)] text-xs hover:bg-[var(--accent)] cursor-pointer shrink-0 city-del flex items-center justify-center">✕</button>
           `;
-          row.querySelector('.city-name').oninput = (e) => { state.cities[idx].name = e.target.value; userEditedFields.add('cities'); };
-          row.querySelector('.city-count').oninput = (e) => { state.cities[idx].count = Math.max(1, Number(e.target.value) || 1); userEditedFields.add('cities'); };
-          row.querySelector('.city-del').onclick = () => { state.cities.splice(idx, 1); userEditedFields.add('cities'); renderCities(); };
+          row.querySelector('.city-name').oninput = (e) => {
+            state.cities[idx].name = e.target.value;
+            userEditedFields.add('cities');
+          };
+          row.querySelector('.city-dec').onclick = () => {
+            state.cities[idx].count = Math.max(1, (Number(state.cities[idx].count) || 1) - 1);
+            userEditedFields.add('cities');
+            row.querySelector('.city-val').textContent = state.cities[idx].count;
+          };
+          row.querySelector('.city-inc').onclick = () => {
+            state.cities[idx].count = Math.min(99, (Number(state.cities[idx].count) || 1) + 1);
+            userEditedFields.add('cities');
+            row.querySelector('.city-val').textContent = state.cities[idx].count;
+          };
+          row.querySelector('.city-del').onclick = () => {
+            state.cities.splice(idx, 1);
+            userEditedFields.add('cities');
+            renderCities();
+          };
           cityList.appendChild(row);
         });
+        btnAddCity.classList.toggle('hidden', state.cities.length >= 6);
         if (focusLast) {
           const inputs = cityList.querySelectorAll('.city-name');
           inputs[inputs.length - 1]?.focus();
         }
       };
       renderCities();
-      body.querySelector('#btnAddCity').onclick = () => {
+      btnAddCity.onclick = () => {
         if (state.cities.length >= 6) return;
         state.cities.push({ name: '', count: 1 });
         userEditedFields.add('cities');
         renderCities(true);
       };
+      body.appendChild(fieldsWrap);
+    } else if (isNo) {
+      const note = document.createElement('p');
+      note.className = 'text-xs text-[var(--muted-foreground)] text-center px-2 pt-1 leading-relaxed';
+      note.textContent = t('q2NoHint');
+      body.appendChild(note);
     }
     container.appendChild(sec);
   }
 
-  // Q3. Top Oshi
+  // Q3. Top Oshi (Photo + Name + Optional Group + Optional Quote, no meta field)
   else if (activeSlideId === 'topOshi') {
     const { sec, body } = buildSectionWrapper('sec-topOshi', 'Q3', t('q3Title'), 'topOshi', '', '', animate);
     body.innerHTML = `
@@ -578,91 +641,91 @@ function renderAllFormSections(animate = false) {
         ${fieldHtml(t('q3Name'), 'topOshiName', t('q3NamePh'), 'text', 18)}
         ${fieldHtml(t('q3Group'), 'topOshiGroup', t('q3GroupPh'), 'text', 24)}
       </div>
-      ${fieldHtml(t('q3Meta'), 'topOshiMeta', t('q3MetaPh'), 'text', 28)}
       ${fieldHtml(t('q3Quote'), 'topOshiQuote', t('q3QuotePh'), 'textarea', 55)}
     `;
     body.prepend(createPhotoUploader('topOshi', t('q3Photo')));
     container.appendChild(sec);
   }
 
-  // Q4. New Oshi
+  // Q4. New Oshi: Ask Yes / No first, only open inputs if Yes!
   else if (activeSlideId === 'newOshi') {
-    const { sec, body } = buildSectionWrapper('sec-newOshi', 'Q4', t('q4Title'), 'newOshi', t('q4On'), t('q4Off'), animate);
-    if (isOn) {
-      body.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${fieldHtml(t('q4Name'), 'newOshiName', t('q4NamePh'), 'text', 18)}
-          ${fieldHtml(t('q4Group'), 'newOshiGroup', '', 'text', 24)}
-        </div>
+    const { sec, body } = buildSectionWrapper('sec-newOshi', 'Q4', t('q4Title'), 'newOshi', '', '', animate, true);
+    const [c1, c2] = STAGE_THEME;
+    const isYes = state.newOshiChoice === 'yes' && state.enabled.newOshi;
+    const isNo = state.newOshiChoice === 'no';
+
+    const choiceRow = document.createElement('div');
+    choiceRow.className = 'grid grid-cols-2 gap-2.5';
+    choiceRow.innerHTML = `
+      <button type="button" id="btnNewOshiYes" class="py-3 px-3 rounded-2xl border text-xs sm:text-sm font-bold transition cursor-pointer">${t('q4Yes')}</button>
+      <button type="button" id="btnNewOshiNo" class="py-3 px-3 rounded-2xl border text-xs sm:text-sm font-bold transition cursor-pointer">${t('q4No')}</button>
+    `;
+    const btnYes = choiceRow.querySelector('#btnNewOshiYes');
+    const btnNo = choiceRow.querySelector('#btnNewOshiNo');
+
+    if (isYes) {
+      btnYes.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+      btnYes.style.borderColor = 'transparent';
+      btnYes.style.color = '#FFFFFF';
+      btnNo.style.background = 'var(--background)';
+      btnNo.style.borderColor = 'var(--border)';
+      btnNo.style.color = 'var(--muted-foreground)';
+    } else if (isNo) {
+      btnNo.style.background = 'var(--accent)';
+      btnNo.style.borderColor = 'var(--step-accent)';
+      btnNo.style.color = 'var(--foreground)';
+      btnYes.style.background = 'var(--background)';
+      btnYes.style.borderColor = 'var(--border)';
+      btnYes.style.color = 'var(--foreground)';
+    } else {
+      btnYes.style.background = 'var(--background)';
+      btnYes.style.borderColor = 'var(--border)';
+      btnYes.style.color = 'var(--foreground)';
+      btnNo.style.background = 'var(--background)';
+      btnNo.style.borderColor = 'var(--border)';
+      btnNo.style.color = 'var(--foreground)';
+    }
+
+    btnYes.onclick = () => {
+      state.newOshiChoice = 'yes';
+      state.enabled.newOshi = true;
+      updateSummaryCounts();
+      renderAllFormSections(false);
+    };
+    btnNo.onclick = () => {
+      state.newOshiChoice = 'no';
+      state.enabled.newOshi = false;
+      updateSummaryCounts();
+      goToFormStep(formStep + 1);
+    };
+    body.appendChild(choiceRow);
+
+    if (isYes) {
+      const fieldsWrap = document.createElement('div');
+      fieldsWrap.className = 'space-y-4 pt-1 step-card-anim';
+      fieldsWrap.innerHTML = `
+        ${fieldHtml(t('q4Name'), 'newOshiName', t('q4NamePh'), 'text', 18)}
         ${fieldHtml(t('q4Reason'), 'newOshiReason', t('q4ReasonPh'), 'textarea', 70)}
       `;
-      body.prepend(createPhotoUploader('newOshi', t('q4Photo')));
+      fieldsWrap.prepend(createPhotoUploader('newOshi', t('q4Photo')));
+      body.appendChild(fieldsWrap);
+    } else if (isNo) {
+      const note = document.createElement('p');
+      note.className = 'text-xs text-[var(--muted-foreground)] text-center px-2 pt-1 leading-relaxed';
+      note.textContent = t('q4NoHint');
+      body.appendChild(note);
     }
     container.appendChild(sec);
   }
 
-  // Q5. Heartbeat Quote / Song (with layout-safe character limits)
-  else if (activeSlideId === 'highlight') {
-    const { sec, body } = buildSectionWrapper('sec-highlight', 'Q5', t('q5Title'), 'highlight', t('q5On'), t('q5Off'), animate);
-    if (isOn) {
-      const ht = t('q5Types');
-      body.innerHTML = `
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-htype="fansa" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.fansa}</button>
-          <button type="button" data-htype="song" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.song}</button>
-          <button type="button" data-htype="quote" class="htype-btn py-2 px-2 rounded-lg border text-xs font-semibold cursor-pointer">${ht.quote}</button>
-        </div>
-        ${fieldHtml(t('q5FieldTitle'), 'highlightTitle', '', 'text', 28)}
-        ${fieldHtml(t('q5FieldQuote'), 'highlightQuote', '', 'textarea', 90)}
-        ${fieldHtml(t('q5FieldSub'), 'highlightSub', '', 'text', 30)}
-      `;
-      const [c1, c2] = STAGE_THEME;
-      body.querySelectorAll('.htype-btn').forEach(btn => {
-        const active = btn.dataset.htype === state.highlightType;
-        btn.style.borderColor = active ? 'transparent' : 'var(--border)';
-        btn.style.background = active ? `linear-gradient(135deg, ${c1}, ${c2})` : 'var(--background)';
-        btn.style.color = active ? '#FFFFFF' : 'var(--foreground)';
-        btn.onclick = () => { state.highlightType = btn.dataset.htype; renderAllFormSections(false); };
-      });
-    }
-    container.appendChild(sec);
-  }
-
-  // Q6. Photo of the Year (with layout-safe character limits)
+  // Q5. Photo of the Year (Photo + merged optional meaning/memory textarea)
   else if (activeSlideId === 'photo') {
-    const { sec, body } = buildSectionWrapper('sec-photo', 'Q6', t('q6Title'), 'photo', t('q6On'), t('q6Off'), animate);
+    const { sec, body } = buildSectionWrapper('sec-photo', 'Q5', t('q5Title'), 'photo', t('q5On'), t('q5Off'), animate);
     if (isOn) {
       body.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${fieldHtml(t('q6Place'), 'photoPlace', 'TOKYO DOME', 'text', 24)}
-          ${fieldHtml(t('q6Date'), 'photoDate', '2026.08.16', 'text', 16)}
-        </div>
-        ${fieldHtml(t('q6Caption'), 'photoCaption', '', 'textarea', 48)}
+        ${fieldHtml(t('q5Caption'), 'photoCaption', t('q5CaptionPh'), 'textarea', 60)}
       `;
-      body.prepend(createPhotoUploader('photo', t('q6Photo')));
-    }
-    container.appendChild(sec);
-  }
-
-  // Q7. Mystery Persona + Word of Year + Wish (no budget or buddies field, no persona spoiler!)
-  else if (activeSlideId === 'persona') {
-    const { sec, body } = buildSectionWrapper('sec-persona', 'Q7', t('q7Title'), 'persona', t('q7On'), t('q7Off'), animate);
-    if (isOn) {
-      body.innerHTML = `
-        <div class="p-3 rounded-xl bg-[var(--background)]/85 border border-[var(--border)] space-y-2">
-          <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-            <input id="chkAutoPersona" type="checkbox" ${state.personaAuto ? 'checked' : ''} style="accent-color:var(--step-accent);" />
-            <span>${t('q7AutoPersona')}</span>
-          </label>
-          ${!state.personaAuto ? fieldHtml(t('q7CustomPersona'), 'personaCustom', t('q7CustomPersonaPh'), 'text', 14) : ''}
-        </div>
-        ${fieldHtml(t('q7Word'), 'wordOfYear', '', 'text', 4)}
-        ${fieldHtml(t('q7Wish'), 'nextYearWish', '', 'text', 26)}
-      `;
-      body.querySelector('#chkAutoPersona').onchange = (e) => {
-        state.personaAuto = e.target.checked;
-        renderAllFormSections(false);
-      };
+      body.prepend(createPhotoUploader('photo', t('q5Photo')));
     }
     container.appendChild(sec);
   }
@@ -692,6 +755,7 @@ function switchLanguage(newLang) {
   const preset = DEMO_PRESETS[newLang][demoIdx % DEMO_PRESETS[newLang].length];
   Object.keys(preset).forEach(k => {
     if (k === 'theme' || k === 'color') return; // preserve visual theme/color choice
+    if (k === 'cities' && getValidCities().length === 0) return; // keep Q2 clean if still blank
     if (!userEditedFields.has(k)) {
       state[k] = structuredClone(preset[k]);
     }
@@ -699,6 +763,7 @@ function switchLanguage(newLang) {
   if (!userEditedFields.has('coverSubtitle')) {
     state.coverSubtitle = pickRandomSubtitle(newLang);
   }
+  state.blessing = pickRandomBlessing(newLang);
   refreshDemoImages();
   syncStaticLanguageUI();
   renderAllFormSections();
@@ -739,18 +804,50 @@ function renderTheaterColorSwatches() {
 }
 
 function updateTheaterThemeUI() {
-  document.getElementById('cinemaAmbientGlow').style.background =
-    `radial-gradient(circle at 50% 30%, ${state.color}55 0%, transparent 65%)`;
-  document.getElementById('btnDownloadAll').style.background = state.color;
+  const pal = getPalette(state.color, state.theme);
+  const stagePlayer = document.getElementById('stagePlayer');
+  const storyFrame = document.getElementById('storyFrame');
+  if (stagePlayer) {
+    stagePlayer.dataset.theaterLight = String(pal.isLight);
+    stagePlayer.style.background = pal.bg;
+    stagePlayer.style.color = pal.ink;
+  }
+  if (storyFrame) {
+    storyFrame.style.background = pal.bg;
+  }
+  document.getElementById('cinemaAmbientGlow').style.background = pal.isLight
+    ? `radial-gradient(circle at 50% 18%, ${state.color}28 0%, transparent 58%), radial-gradient(circle at 50% 92%, ${state.color}22 0%, transparent 58%)`
+    : `radial-gradient(circle at 50% 24%, ${state.color}55 0%, transparent 62%), radial-gradient(circle at 50% 92%, ${state.color}38 0%, transparent 56%)`;
+  const dlAll = document.getElementById('btnDownloadAll');
+  dlAll.style.background = state.color;
+  dlAll.style.color = pal.onPrimary;
   document.getElementById('playerAvatarDot').style.background = state.color;
   document.getElementById('styleBtnDot').style.background = state.color;
-  document.getElementById('brandDot').style.background = state.color;
   document.querySelectorAll('.qtheme-btn').forEach(btn => {
     const active = btn.dataset.quickTheme === state.theme;
-    btn.style.background = active ? '#FFFFFF' : 'transparent';
-    btn.style.color = active ? '#111114' : '#FFFFFF';
+    if (pal.isLight) {
+      btn.style.background = active ? '#17161B' : 'transparent';
+      btn.style.color = active ? '#FFFFFF' : '#17161B';
+    } else {
+      btn.style.background = active ? '#FFFFFF' : 'transparent';
+      btn.style.color = active ? '#111114' : '#FFFFFF';
+    }
     btn.style.fontWeight = active ? '700' : '500';
   });
+  document.querySelectorAll('.lang-theater-btn').forEach(btn => {
+    const active = btn.dataset.lang === state.lang;
+    if (pal.isLight) {
+      btn.style.background = active ? '#17161B' : 'transparent';
+      btn.style.color = active ? '#FFFFFF' : '#17161B';
+    } else {
+      btn.style.background = active ? '#FFFFFF' : 'transparent';
+      btn.style.color = active ? '#111114' : '#FFFFFF';
+    }
+    btn.style.fontWeight = active ? '700' : '500';
+  });
+  if (stagePlayer && !stagePlayer.classList.contains('hidden')) {
+    buildProgressBars();
+  }
 }
 
 function buildProgressBars() {
@@ -760,27 +857,13 @@ function buildProgressBars() {
   wrap.innerHTML = '';
   enabled.forEach((s, i) => {
     const track = document.createElement('div');
-    track.className = 'flex-1 h-1 rounded-full bg-white/30 overflow-hidden';
+    track.className = 'flex-1 h-1 rounded-full theater-prog-track overflow-hidden';
     const fill = document.createElement('div');
     fill.id = `progFill_${i}`;
-    fill.className = 'h-full bg-white rounded-full';
+    fill.className = 'h-full theater-prog-fill rounded-full';
     fill.style.width = i < idx ? '100%' : '0%';
     track.appendChild(fill);
     wrap.appendChild(track);
-  });
-
-  const shorts = t('slideShort');
-  const pillWrap = document.getElementById('theaterSlidePills');
-  pillWrap.innerHTML = '';
-  enabled.forEach((s, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    const active = s.id === state.activeSlideId;
-    b.className = 'shrink-0 px-2.5 py-1 rounded-full text-xs transition cursor-pointer ' +
-      (active ? 'bg-white text-black font-bold' : 'bg-white/10 text-white/75 hover:bg-white/20');
-    b.textContent = `${i + 1}. ${shorts[s.id]}`;
-    b.onclick = () => jumpToSlideIndex(i);
-    pillWrap.appendChild(b);
   });
 
   document.getElementById('playerUserLabel').textContent = state.userName || 'OSHI';
@@ -877,6 +960,7 @@ function finishSplashAndPlay() {
 function startPlaybackTheater() {
   clearSplashTimers();
   hasVisitedTheater = true;
+  state.blessing = pickRandomBlessing(state.lang, state.blessing);
   const enabled = getEnabledSlides();
   state.activeSlideId = enabled[0].id;
   refreshDemoImages();
@@ -991,7 +1075,10 @@ document.getElementById('btnShuffleDemo').onclick = () => {
   demoIdx = (demoIdx + 1) % list.length;
   userEditedFields.clear();
   Object.assign(state, structuredClone(list[demoIdx]));
+  state.travelChoice = 'yes';
+  state.enabled.travel = true;
   state.coverSubtitle = pickRandomSubtitle(state.lang, state.coverSubtitle);
+  state.blessing = pickRandomBlessing(state.lang, state.blessing);
   refreshDemoImages();
   syncStaticLanguageUI();
   renderAllFormSections();
@@ -1023,15 +1110,18 @@ document.getElementById('btnPlayPause').onclick = () => {
   if (isFinished) { isPlaying = true; jumpToSlideIndex(0); }
   else { isPlaying = !isPlaying; updatePlayPauseButton(); }
 };
-document.getElementById('toggleSafeZone').onchange = (e) => {
-  document.getElementById('safeZoneOverlay').classList.toggle('hidden', !e.target.checked);
-};
 
 const touchLayer = document.getElementById('storyTouchLayer');
 const holdIndicator = document.getElementById('holdIndicator');
 let pointerDownTime = 0, holdTimer = null;
 
 touchLayer.addEventListener('pointerdown', () => {
+  const drawer = document.getElementById('styleDrawer');
+  if (drawer && !drawer.classList.contains('hidden')) {
+    drawer.classList.add('hidden');
+    pointerDownTime = 0;
+    return;
+  }
   pointerDownTime = performance.now();
   holdTimer = setTimeout(() => { isHeldPaused = true; holdIndicator.classList.remove('hidden'); }, 220);
 });
@@ -1039,7 +1129,7 @@ function releasePointer(e, shouldNavigate) {
   clearTimeout(holdTimer);
   const wasHeld = isHeldPaused;
   isHeldPaused = false; holdIndicator.classList.add('hidden');
-  if (!wasHeld && shouldNavigate && performance.now() - pointerDownTime < 300) {
+  if (!wasHeld && shouldNavigate && pointerDownTime > 0 && performance.now() - pointerDownTime < 300) {
     const rect = touchLayer.getBoundingClientRect();
     stepSlide((e.clientX - rect.left) / rect.width < 0.34 ? -1 : 1);
   }
