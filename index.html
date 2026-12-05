@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>推し活年度回顧 / 推し活ふりかえり — 9:16 Story 生成器</title>
+  <meta name="description" content="透過訪談式問題生成 9:16 垂直追星年度回顧 Story 圖片，支援繁體中文與日文、本命應援色切換、相片構圖調整及 1080×1920 高清 PNG 匯出。" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+
+  <!-- ======================================================================= -->
+  <!-- STAGE 1: INTERVIEW-STYLE QUESTIONNAIRE                                  -->
+  <!-- ======================================================================= -->
+  <div id="stageForm" class="pb-28">
+    <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="brandDot" class="w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-sm text-white" style="background:#FF3B7F;">推</div>
+          <div class="min-w-0">
+            <h1 id="hdrTitle" class="text-sm sm:text-base font-bold tracking-tight truncate">推し活年度回顧訪談</h1>
+            <p id="hdrSubtitle" class="text-xs text-[var(--muted-foreground)] truncate">答完幾條小問題，幫你剪輯一輯專屬 9:16 追星回顧 Story</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Language Toggle (繁中 / 日本語) -->
+          <div class="flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+            <button type="button" data-lang="zh" class="lang-btn px-2 py-1 rounded-md font-semibold transition cursor-pointer">繁中</button>
+            <button type="button" data-lang="ja" class="lang-btn px-2 py-1 rounded-md font-semibold transition cursor-pointer">日本語</button>
+          </div>
+          <button id="btnShuffleDemo" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition font-medium cursor-pointer">
+            換組示範
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+      <!-- Intro Interview Greeting -->
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
+        <div id="introEyebrow" class="text-xs font-bold text-[var(--primary)] tracking-wide mb-1">YEAR-END OSHI INTERVIEW</div>
+        <h2 id="introHeading" class="text-base sm:text-lg font-extrabold tracking-tight">2026 就快過去，不如一齊回顧你今年嘅推し活？</h2>
+        <p id="introDesc" class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1.5 leading-relaxed">
+          好似同朋友傾偈咁填低你今年嘅追星點滴，答完之後就會即時為你逐頁播返出嚟——到時再慢慢揀你本命嘅應援色同視覺風格，一鍵儲存高清 Story 圖分享！
+        </p>
+      </div>
+
+      <!-- Quick Jump Strip -->
+      <div id="quickJumpStrip" class="flex items-center gap-2 overflow-x-auto pb-1 text-xs"></div>
+
+      <!-- All Interview Questions -->
+      <div id="allFormSections" class="space-y-4"></div>
+    </main>
+
+    <!-- Sticky Bottom Launch Bar -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="bottomSlideSummary" class="text-xs font-bold truncate">將會剪輯成 8 頁 9:16 回顧 Story</div>
+          <div id="bottomPrivacyNote" class="text-xs text-[var(--muted-foreground)] truncate">生成後可自由切換視覺風格與本命應援色 · 相片純本地處理</div>
+        </div>
+        <button id="btnLaunchPlayback" type="button" class="shrink-0 px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-xs sm:text-sm shadow-md hover:opacity-92 active:scale-[0.99] transition cursor-pointer">
+          ▶ 準備好啦，開始播放！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- STAGE 2: IMMERSIVE PLAYBACK THEATER + STYLE & OSHI COLOR CUSTOMIZER     -->
+  <!-- ======================================================================= -->
+  <div id="stagePlayer" class="hidden min-h-screen flex flex-col justify-between relative overflow-hidden" style="background:#0B0B10; color:#FFFFFF;">
+    <div id="cinemaAmbientGlow" class="pointer-events-none fixed inset-0 opacity-35 transition-all duration-500"></div>
+
+    <!-- Top Theater Header -->
+    <header class="relative z-30 w-full max-w-4xl mx-auto px-4 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2">
+      <button id="btnBackToForm" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-sm transition cursor-pointer">
+        ← 返回修改答案
+      </button>
+
+      <div class="flex items-center gap-2">
+        <!-- Bilingual switch inside theater too -->
+        <div class="flex items-center rounded-xl bg-white/10 backdrop-blur-sm p-0.5 text-xs">
+          <button type="button" data-lang="zh" class="lang-theater-btn px-2 py-1 rounded-lg transition cursor-pointer">繁中</button>
+          <button type="button" data-lang="ja" class="lang-theater-btn px-2 py-1 rounded-lg transition cursor-pointer">日本語</button>
+        </div>
+
+        <button id="btnToggleStyleDrawer" type="button" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold backdrop-blur-sm transition cursor-pointer flex items-center gap-1.5">
+          <span id="styleBtnDot" class="w-3 h-3 rounded-full inline-block border border-white/60" style="background:#FF3B7F;"></span>
+          <span id="lblStyleBtn">風格與應援色</span>
+        </button>
+
+        <label class="flex items-center gap-1.5 text-xs text-white/80 cursor-pointer select-none bg-white/10 px-2.5 py-1.5 rounded-xl backdrop-blur-sm">
+          <input id="toggleSafeZone" type="checkbox" class="accent-white" />
+          <span id="lblSafeZone">安全區</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- Style & Oshi Color Panel -->
+    <div id="styleDrawer" class="hidden relative z-30 w-full max-w-xl mx-auto px-4 pb-2">
+      <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span id="lblSwitchStyle" class="text-xs font-bold text-white/90">切換視覺風格</span>
+          <div class="flex items-center gap-1 bg-black/35 p-1 rounded-xl text-xs">
+            <button type="button" data-quick-theme="pop" class="qtheme-btn px-2.5 py-1 rounded-lg transition cursor-pointer">撞色波普</button>
+            <button type="button" data-quick-theme="y2k" class="qtheme-btn px-2.5 py-1 rounded-lg transition cursor-pointer">Y2K 霓虹</button>
+            <button type="button" data-quick-theme="editorial" class="qtheme-btn px-2.5 py-1 rounded-lg transition cursor-pointer">日系清透</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="lblOshiColor" class="text-xs font-bold text-white/90 mr-1">本命應援色</span>
+          <div id="theaterColorSwatches" class="flex flex-wrap items-center gap-2"></div>
+          <label class="flex items-center gap-1.5 text-xs text-white/85 ml-1 px-2 py-1 rounded-lg border border-white/20 bg-black/30 cursor-pointer">
+            <span id="lblCustomColor">自訂</span>
+            <input id="theaterCustomColor" type="color" value="#FF3B7F" class="w-5 h-5 border-0 bg-transparent p-0 cursor-pointer" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center 9:16 Story Player -->
+    <main class="relative z-20 flex-1 flex flex-col items-center justify-center px-4 py-1">
+      <div id="introSplash" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center text-center px-6 transition-opacity duration-500" style="background:#0B0B10;">
+        <div id="splashGlow" class="pointer-events-none absolute inset-0 opacity-50"></div>
+        <div class="relative z-10 flex flex-col items-center max-w-md w-full">
+          <div id="splashBadge" class="px-4 py-1.5 rounded-full text-xs font-black tracking-widest mb-5 text-white shadow-lg" style="background:#FF3B7F;">2026 OSHI WRAP UP</div>
+          <h2 id="splashHeadline" class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-snug reveal-anim">準備好重溫今年的推し活未？</h2>
+          <div class="w-48 h-1.5 rounded-full bg-white/15 overflow-hidden mt-7">
+            <div id="splashProgressFill" class="h-full rounded-full bg-white transition-all duration-100" style="width:0%;"></div>
+          </div>
+          <button id="btnSkipSplash" type="button" class="mt-6 text-xs text-white/55 hover:text-white/90 transition cursor-pointer px-3 py-1 rounded-full border border-white/15">
+            略過過場 →
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-5">
+        <button id="btnPrev" type="button" class="hidden sm:flex w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white text-lg transition cursor-pointer">←</button>
+
+        <div class="story-frame bg-black" id="storyFrame">
+          <div id="storyProgressBars" class="absolute top-2.5 left-3 right-3 z-30 flex gap-1"></div>
+
+          <div class="absolute top-6 left-3 right-3 z-30 flex items-center justify-between pointer-events-none">
+            <div class="flex items-center gap-2 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-full text-white text-xs">
+              <span id="playerAvatarDot" class="w-4 h-4 rounded-full inline-block" style="background:#FF3B7F;"></span>
+              <span id="playerUserLabel" class="font-semibold">Kiki ✦</span>
+              <span id="playerSlideLabel" class="opacity-75 tabular-nums">1/8</span>
+            </div>
+            <button id="btnPlayPause" type="button" class="pointer-events-auto bg-black/45 hover:bg-black/65 backdrop-blur-sm text-white text-xs px-2.5 py-1 rounded-full transition cursor-pointer font-medium">
+              ❚❚ 暫停
+            </button>
+          </div>
+
+          <canvas id="storyCanvas" width="1080" height="1920" class="w-full h-full block"></canvas>
+
+          <div id="holdIndicator" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 bg-black/60 text-white text-xs px-3 py-1 rounded-full backdrop-blur-sm pointer-events-none">
+            已按住暫停
+          </div>
+
+          <div id="safeZoneOverlay" class="safe-zone-overlay hidden">
+            <div class="absolute top-0 left-0 right-0 h-[11%] bg-red-500/25 border-b border-dashed border-red-400 flex items-end justify-center pb-1">
+              <span id="lblSafeTop" class="text-xs font-bold text-white bg-red-600/85 px-2 py-0.5 rounded">IG 頂部頭像區</span>
+            </div>
+            <div class="absolute bottom-0 left-0 right-0 h-[12%] bg-red-500/25 border-t border-dashed border-red-400 flex items-start justify-center pt-1">
+              <span id="lblSafeBot" class="text-xs font-bold text-white bg-red-600/85 px-2 py-0.5 rounded">IG 底部回覆欄</span>
+            </div>
+          </div>
+
+          <div id="storyTouchLayer" class="absolute inset-y-14 inset-x-0 z-20 cursor-pointer"></div>
+        </div>
+
+        <button id="btnNext" type="button" class="hidden sm:flex w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white text-lg transition cursor-pointer">→</button>
+      </div>
+
+      <div id="theaterSlidePills" class="flex items-center gap-1.5 mt-3 overflow-x-auto max-w-full px-2 pb-1"></div>
+    </main>
+
+    <!-- Bottom Export Footer -->
+    <footer class="relative z-20 w-full max-w-xl mx-auto px-4 pb-4 pt-1 space-y-2">
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btnReplay" type="button" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition cursor-pointer">
+          ↻ 從頭重播
+        </button>
+        <button id="btnDownloadOne" type="button" class="py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs transition cursor-pointer">
+          下載此頁 PNG
+        </button>
+        <button id="btnDownloadAll" type="button" class="py-2.5 px-3 rounded-xl text-white font-bold text-xs transition cursor-pointer shadow-lg hover:opacity-92" style="background:#FF3B7F;">
+          下載全部 Story
+        </button>
+      </div>
+      <p id="exportStatus" class="text-center text-xs text-white/70 min-h-[18px]">
+        點擊畫面左右切換・長按暫停・上方可隨時換風格同本命色
+      </p>
+    </footer>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- SMART PHOTO FRAMING & ZOOM MODAL                                        -->
+  <!-- ======================================================================= -->
+  <div id="cropModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="cropModalTitle" class="text-sm font-bold truncate">調整相片構圖與焦點</h3>
+          <p id="cropOrientationBadge" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">拖拉相片對準主角，拉動滑桿縮放</p>
+        </div>
+        <button id="btnCropClose" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--accent)] flex items-center justify-center text-sm cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3.5 overflow-y-auto">
+        <div id="cropFitModeWrap" class="hidden grid grid-cols-2 gap-2">
+          <button type="button" data-fit-mode="auto" class="crop-fit-btn py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer transition">
+            自動橫直換框（推薦）
+          </button>
+          <button type="button" data-fit-mode="contain" class="crop-fit-btn py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer transition">
+            完整顯示（毛玻璃底）
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <div class="relative rounded-2xl overflow-hidden border border-[var(--border)] bg-black/90 shadow-inner">
+            <canvas id="cropMainCanvas" width="600" height="480" class="block max-w-full max-h-[42vh] cursor-grab active:cursor-grabbing" style="touch-action:none;"></canvas>
+            <div id="cropDragHint" class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/60 text-white text-xs whitespace-nowrap">
+              拖拉移動焦點
+            </div>
+          </div>
+        </div>
+
+        <div id="cropZoomControls" class="space-y-2.5">
+          <div class="flex items-center gap-3">
+            <span id="lblCropZoom" class="text-xs font-semibold text-[var(--muted-foreground)] shrink-0">縮放</span>
+            <input id="cropZoomSlider" type="range" min="1" max="2.5" step="0.02" value="1" class="flex-1 accent-[var(--primary)] cursor-pointer" />
+            <span id="cropZoomReadout" class="text-xs font-mono tabular-nums w-10 text-right">1.0×</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnFocusTop" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs font-medium cursor-pointer">人像偏上（防切頭）</button>
+            <button id="btnFocusCenter" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs font-medium cursor-pointer">置中對齊</button>
+            <button id="btnFocusReset" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs font-medium cursor-pointer">重設縮放</button>
+          </div>
+        </div>
+
+        <div id="cropSummarySyncBox" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-3">
+          <div class="text-xs space-y-0.5 min-w-0">
+            <div id="lblSummarySyncTitle" class="font-bold">總結卡同步對焦預覽</div>
+            <div id="lblSummarySyncDesc" class="text-[var(--muted-foreground)]">最後一頁總結卡會沿用同一個焦點，確保縮圖都唔會切頭或走位。</div>
+          </div>
+          <canvas id="cropSummaryCanvas" width="160" height="160" class="w-16 h-16 rounded-lg border border-[var(--border)] shrink-0 bg-black"></canvas>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-[var(--border)] flex items-center justify-end gap-2 bg-[var(--card)]">
+        <button id="btnCropCancel" type="button" class="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs font-semibold cursor-pointer">取消</button>
+        <button id="btnCropApply" type="button" class="px-5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 cursor-pointer">✓ 套用構圖</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./src/i18n.js"></script>
+  <script src="./src/renderer.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>
