@@ -855,26 +855,9 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     }
     ctx.stroke();
 
-    // Card header metadata row
-    ctx.textAlign = 'left';
-    ctx.fillStyle = pal.primary;
-    ctx.font = `800 25px ${FONT_MONO}`;
-    ctx.fillText(`OSHI BLESSING // ${nextYear}`, cardX + 52, cardY + 68);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = pal.muted;
-    ctx.font = `700 26px ${FONT}`;
-    ctx.fillText(`✦ ${state.userName || 'OSHI FAN'}`, cardX + cardW - 52, cardY + 68);
-
-    ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.10)' : 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cardX + 52, cardY + 98);
-    ctx.lineTo(cardX + cardW - 52, cardY + 98);
-    ctx.stroke();
-
     // Editorial 2027 Year Emblem (pure typography + subtle stars, no circle)
     ctx.save();
-    const yearY = cardY + 318;
+    const yearY = cardY + 280;
     ctx.translate(cx, yearY);
     const sc = Math.max(0.01, pYear);
     ctx.scale(sc, sc);
@@ -897,7 +880,7 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     ctx.restore();
 
     // Delicate center star divider
-    const divY = cardY + 412;
+    const divY = cardY + 382;
     ctx.strokeStyle = pal.isLight ? 'rgba(23,22,27,0.12)' : 'rgba(255,255,255,0.14)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -918,7 +901,7 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     const bLines = wrapLines(ctx, blessingText, 736, 5);
     const lineH = 88;
     const blockH = bLines.length * lineH;
-    const textCenterY = cardY + 696;
+    const textCenterY = cardY + 690;
     const startTextY = textCenterY - blockH / 2 + 54;
 
     // Subtle decorative quotation mark behind blessing

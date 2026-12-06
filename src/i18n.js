@@ -195,11 +195,11 @@ const I18N = {
     ]
   },
   ja: {
-    hdrTitle: '推し活ふりかえりインタビュー',
-    hdrSubtitle: '5つの質問に答えるだけで、9:16 縦型ふりかえりストーリーを自動生成',
-    introHeading: '2026年ももうすぐ終わり。\n今年の推し活、いっしょに振り返ってみない？',
-    introDesc: '5つの質問に答えるだけで、\n今年の推し活ストーリーを画像にして、\n1枚ずつお届けします。',
-    btnStartInterview: 'ふりかえりをはじめる →',
+    hdrTitle: '推し活 振り返り',
+    hdrSubtitle: '5問に答えて9:16ストーリー作成',
+    introHeading: '2026年ももうすぐ終わり。\n今年の推し活、一緒に振り返ろう！',
+    introDesc: '5つの質問に答えるだけで、\n今年の推し活をストーリー画像に。',
+    btnStartInterview: '振り返りを始める →',
     btnQuickPlay: '▶ 再生',
     stepCounter: (cur, total) => `Q${cur} / ${total}`,
     btnStepPrev: '← 前へ',
@@ -207,7 +207,7 @@ const I18N = {
     btnSkipStep: 'スキップ',
     btnSkipAndPlay: 'スキップして再生',
     skippedTitle: 'この質問はスキップ中',
-    skippedDesc: 'このスライドは最終ストーリーに含まれません。いつでも復活できます。',
+    skippedDesc: 'このページは最終ストーリーから省略されます（変更可）。',
     btnEnableStep: '＋ この質問を含める',
     tagOptional: 'スキップ可',
     jumps: [
@@ -217,16 +217,16 @@ const I18N = {
       ['newOshi', 'Q4 新発見'],
       ['photo', 'Q5 今年の1枚']
     ],
-    bottomPrivacy: 'すべての入力データと写真は端末内のみで処理され、外部には送信されません',
-    btnLaunch: '▶ 準備OK！ふりかえりを再生',
+    bottomPrivacy: '入力内容・写真は端末内のみ処理（外部送信なし）',
+    btnLaunch: '▶ 振り返りを再生！',
     btnBack: '← 戻る',
     lblStyleBtn: 'デザイン＆推し色',
     lblStyleBtnShort: 'スタイル',
-    lblSwitchStyle: 'デザインスタイル',
+    lblSwitchStyle: 'デザイン',
     themes: { pop: 'ポップウェーブ', y2k: 'Y2K ネオン', editorial: '雑誌風クリア' },
-    lblOshiColor: '推しカラー',
+    lblOshiColor: '推し色',
     lblCustomColor: '自由色',
-    splashHeadline: (name) => `${name || 'あなた'}の推し活1年、いざ開封！`,
+    splashHeadline: (name) => `${name || 'あなた'}の2026年推し活、開封！`,
     btnSkipSplash: 'スキップ →',
     btnPause: '❚❚',
     btnResume: '▶',
@@ -235,115 +235,115 @@ const I18N = {
     btnDownloadOne: 'この1枚保存',
     btnShareSlide: '↗ シェア',
     holdPaused: '長押しで一時停止中',
-    statusHint: '左右タップで移動・長押しで一時停止・右上で推し色変更OK',
-    statusDone: '✨ 再生完了！右上の「スタイル」で調整して保存・シェアしよう',
-    statusExportOne: (i) => `${i}枚目を保存しました（1080×1920 PNG）！`,
+    statusHint: '左右タップで移動・長押しで一時停止',
+    statusDone: '✨ 再生完了！「スタイル」で調整して保存・シェア',
+    statusExportOne: (i) => `${i}枚目を保存しました（1080×1920 PNG）`,
     statusSharing: 'シェア用画像を準備中...',
     statusShared: '✨ シェアメニューを開きました！',
-    statusShareFallback: '直接シェア未対応のため、画像を長押し保存またはダウンロードできます',
+    statusShareFallback: '長押しで画像保存、または下のボタンから保存できます',
     shareModalTitle: 'この1枚を保存・シェア',
-    shareModalHint: 'スマホは画像を長押しして写真に保存後、IGストーリーやXへシェアできます',
-    shareModalCopy: 'シェア用テキストをコピー',
+    shareModalHint: '画像を長押しで写真に保存し、SNSへシェアできます',
+    shareModalCopy: '投稿文をコピー',
     shareModalCopied: '✓ コピーしました！',
-    shareModalDownload: 'PNGをダウンロード',
+    shareModalDownload: 'PNGを保存',
     shareModalClose: '閉じる',
     shareText: (y, url) => url
-      ? `わたしの ${y} 年推し活ふりかえり！いっしょに遊ぼう ✨\n${url}\n#OshiWrapUp${y} #推し活`
-      : `わたしの ${y} 年推し活ふりかえり！いっしょに遊ぼう ✨\n#OshiWrapUp${y} #推し活`,
+      ? `私の${y}年推し活振り返り！一緒に遊ぼう ✨\n${url}\n#OshiWrapUp${y} #推し活`
+      : `私の${y}年推し活振り返り！一緒に遊ぼう ✨\n#OshiWrapUp${y} #推し活`,
     // Form Questions (5 streamlined steps)
     q1Title: 'あなたの呼び方を教えて！',
-    q1Name: 'ニックネーム（表紙やまとめカードに表示されます）',
+    q1Name: 'ニックネーム（表紙・まとめに表示）',
     q1NamePh: '例：みく ✦',
     q2Title: '今年の推し活の軌跡',
-    q2Prompt: '今年、遠征や現場で推しに会いに行きましたか？',
+    q2Prompt: '今年、遠征や現場に行きましたか？',
     q2Yes: '✨ 現場に行った！',
     q2No: '今年はおうち応援',
-    q2NoHint: '画面越しの応援も愛たっぷり！このスライドは含まれません（いつでも切り替えできます）。',
+    q2NoHint: '画面越しの応援も愛たっぷり！このページは省略されます（変更可）。',
     q2Places: '通った場所・会場と回数',
     q2AddPlace: '+ 場所を追加',
     q2PlacePh: 'エリアや会場名（例：東京ドーム）',
     q2Unit: '回',
-    q3Title: '今年いちばんの推し：心の中で1位だったのは誰？',
-    q3Photo: '今年いちばんときめいた推し写真を1枚選んでね',
-    q3Name: '今年いちばんの推しは？',
+    q3Title: '今年の最推しは誰？',
+    q3Photo: '今年一番ときめいた写真',
+    q3Name: '最推しの名前',
     q3NamePh: '推しの名前',
-    q3Group: 'グループ名・作品・担当など（任意）',
+    q3Group: 'グループ・作品など（任意）',
     q3GroupPh: '例：メインボーカル',
-    q3Quote: '今年がんばってくれた推しへ、ひとこと伝えるなら？（任意）',
-    q3QuotePh: '推しへの愛をひとこと（空欄でもOK）...',
-    q4Title: '今年、推しの「新発見」はあった？',
+    q3Quote: '推しへ一言（任意）',
+    q3QuotePh: '伝えたい気持ちを入力（空欄OK）...',
+    q4Title: '今年、新しく見つけた推しは？',
     q4Yes: '✨ 新発見あり！',
     q4No: '今年はなし',
-    q4NoHint: '今年は最推し一途！このスライドは含まれません（いつでも切り替えできます）。',
-    q4Photo: '新しく心を奪われた写真を1枚',
-    q4Name: '今年新しく見つけた推しは誰？',
-    q4NamePh: '新しく見つけた推しの名前',
-    q4Reason: 'どの瞬間に「あ、好きかも…」ってなった？（任意）',
-    q4ReasonPh: '出会いのエピソードを教えて（空欄でもOK）...',
-    q5Title: '今年いちばん心に残った瞬間＆お気に入りの1枚は？',
+    q4NoHint: '今年は最推し一途！このページは省略されます（変更可）。',
+    q4Photo: '新しく心を奪われた写真',
+    q4Name: '新推しの名前',
+    q4NamePh: '新推しの名前',
+    q4Reason: '好きになったきっかけ（任意）',
+    q4ReasonPh: '出会いの瞬間を入力（空欄OK）...',
+    q5Title: '今年の神ショットは？',
     q5On: '今年の1枚を載せる',
     q5Off: 'スキップ',
-    q5Photo: '今年いちばんのお気に入り写真をアップロード',
+    q5Photo: '今年一番のお気に入り写真',
     q5Caption: '思い出や気持ち（任意）',
-    q5CaptionPh: '写真の意味や忘れられないファンサ、当時の気持ちをひとこと...',
+    q5CaptionPh: '忘れられないファンサや当時の気持ちを一言...',
     // Photo Uploader & Cropper
-    photoHintDemo: '写真を選択できます（未選択でもデモ画像で再生できます）',
+    photoHintDemo: '写真を選択（未選択でもデモ画像で再生OK）',
     btnAdjust: '位置・拡大調整',
     btnPickPhoto: '写真を選ぶ',
     btnChangePhoto: '写真を変更',
     cropTitles: {
-      topOshi: 'トリミング調整｜Q3 今年いちばんの推し',
-      newOshi: 'トリミング調整｜Q4 推しの新発見',
-      photo: 'トリミング調整｜Q5 今年の1枚'
+      topOshi: '構図調整｜Q3 今年の最推し',
+      newOshi: '構図調整｜Q4 新発見の推し',
+      photo: '構図調整｜Q5 今年の1枚'
     },
-    fitAuto: '縦横に合わせて自動枠切替（おすすめ）',
+    fitAuto: '縦横に合わせて自動枠切替（推奨）',
     fitContain: '全体を表示（ぼかし背景）',
     lblZoom: '拡大',
     btnFocusTop: '顔優先（上寄せ）',
     btnFocusCenter: '中央揃え',
     btnFocusReset: 'リセット',
-    lblSyncTitle: 'まとめカードのプレビュー連動',
-    lblSyncDesc: '最後のまとめカードも同じフォーカス位置で切り抜かれるので、頭が切れません。',
+    lblSyncTitle: 'まとめカード連動プレビュー',
+    lblSyncDesc: 'まとめカードも同じ位置で切り抜かれます。',
     btnCancel: 'キャンセル',
-    btnApply: '✓ この構図で決定',
+    btnApply: '✓ 構図を決定',
     dragHintCover: 'ドラッグで位置調整・スライダーで拡大',
-    dragHintContain: '写真全体をトリミングなしで表示中',
-    orientNames: { land: '横写真', port: '縦写真', sq: 'スクエア' },
+    dragHintContain: '写真全体を切り抜きなしで表示中',
+    orientNames: { land: '横写真', port: '縦写真', sq: '正方形' },
     orientPhotoDesc: {
       contain: '全体表示（ぼかし背景）',
-      land: '自動でシネマ横枠に切替',
-      port: '自動で縦ポスター枠に切替',
-      sq: '自動でチェキ風スクエア枠に切替'
+      land: 'シネマ横枠に自動切替',
+      port: '縦ポスター枠に自動切替',
+      sq: 'チェキ風正方形枠に自動切替'
     },
-    orientPortraitDesc: (pct) => `フォーカス調整済 (${pct}%)`,
+    orientPortraitDesc: (pct) => `位置調整済 (${pct}%)`,
     // Canvas Cards
-    cCoverTitle: (name) => `${name || 'わたし'}の推し活ふりかえり`,
+    cCoverTitle: (name) => `${name || '私'}の推し活振り返り`,
     cCoverStat1: '今年の遠征',
     cCoverStat2: '訪れた場所',
     cCoverNoTravelTag: 'OSHI MEMORIES',
     cCoverNoTravelText: 'すべての「好き」が、かけがえのない宝物',
-    cCoverPlaceUnit: 'か所',
+    cCoverPlaceUnit: '箇所',
     cCoverSwipe: 'さあ、今年の推し活の軌跡をめくろう →',
-    cTravelPill: '遠征＆現場レコード',
-    cTravelLead: '今年、推しに会うために遠征したのは',
+    cTravelPill: '遠征＆現場記録',
+    cTravelLead: '今年の遠征・現場回数',
     cTravelUnit: '回',
-    cTravelSub: (places) => `${places} か所の現場を巡って・愛で駆け抜けた1年`,
+    cTravelSub: (places) => `${places}箇所を巡り、愛で駆け抜けた1年`,
     cTravelTopTitle: 'TOP よく通った場所・会場',
     cTravelEmpty: '今年はおうち推し活＆配信で全力応援した1年！',
     cTravelZeroBadge: '✦ おうち応援モード ✦',
     cTravelZeroTitle: '距離なんて関係ない、\n心はいつも現場に！',
     cTravelZeroDesc: '画面越しでも配信でも、\n変わらない愛を全力で届け続けた1年。',
-    cTopPill: '今年いちばんの推し',
-    cTopLead: '今年いちばん心を占めていたのは…',
+    cTopPill: '今年の最推し',
+    cTopLead: '今年一番、心を占めたのは…',
     cTopBadge: '★ 最推し',
-    cTopFallback: 'わたしの最推し',
+    cTopFallback: '私の最推し',
     cNewPill: 'PLOT TWIST · NEW DISCOVERY',
     cNewTitle: '今年の新発見',
     cPhotoPill: 'PHOTO OF THE YEAR',
     cPhotoTitle: '今年の神ショット',
     cBlessingLead: (y) => `${Number(y) + 1} 年のあなたへ`,
-    cSummaryTitle: (name) => `${name || 'わたし'}の推し活まとめ`,
-    cSumTopOshi: '今年いちばんの推し',
+    cSummaryTitle: (name) => `${name || '私'}の推し活まとめ`,
+    cSumTopOshi: '今年の最推し',
     cSumNewOshi: '今年の新発見',
     cSumTrips: '今年の遠征合計',
     cSumTripsVal: (tr) => `全 ${tr} 回遠征`,
@@ -354,13 +354,13 @@ const I18N = {
     cSumOnlineHeartVal: '愛は満点 ✦',
     cSumOnlineTitle: '今年の推し活スタイル',
     cDemoTop: 'DEMO PHOTO · 入力画面から推し写真に変更できます',
-    cDemoNew: 'DEMO PHOTO · 入力画面から新規推しの写真に変更できます',
+    cDemoNew: 'DEMO PHOTO · 入力画面から新推しの写真に変更できます',
     subPresetsLive: [
-      '今年の遠征もペンライトも、\nぜんぶ推しへのラブレター。',
-      'お財布はちょっと軽くなったけど、\n心は一万倍くらい満たされた一年！',
-      'どれくらい遠くても、\nステージで輝くあなたに会いに行った一年。',
+      '今年の遠征もペンライトも、\n全部推しへのラブレター。',
+      'お財布は少し軽くなったけど、\n心は一万倍満たされた一年！',
+      'どれほど遠くても、\nステージで輝くあなたに会いに行った一年。',
       'ありがとう、\nどんな日々も、そばで照らしてくれて。',
-      '泣いて笑って叫んだすべての現場が、\n今年いちばんの宝物。',
+      '泣いて笑って叫んだすべての現場が、\n今年一番の宝物。',
       '客電が落ちるあの瞬間があるから、\nまた次の現場まで生きていける。'
     ],
     subPresetsOnline: [
@@ -372,7 +372,7 @@ const I18N = {
       'この一年、たくさんのパワーと笑顔をくれてありがとう。',
       '今年キラキラ輝くあなたに出会えて、本当に幸せでした！',
       'これからどこへ進んでも、ずっと応援し続けるよ。',
-      'いつも全力で頑張ってくれてありがとう、今年いちばんの宝物です。',
+      'いつも全力で頑張ってくれてありがとう、今年一番の宝物です。',
       '新しい一年も健康で、あなたらしく輝き続けてね！'
     ],
     blessings: [
@@ -380,7 +380,7 @@ const I18N = {
       '2027年のすべての遠征が、忘れられないファンサと笑顔で満たされますように！',
       '推しが健康で輝き続け、あなたも全力で現場を楽しめる1年になりますように！',
       '2027年はチケ運最強！良席で推しの輝きを間近で浴びられますように。',
-      '2027年も推し活貯金とお休みに恵まれて、会いたい現場ぜんぶ叶いますように！',
+      '2027年も推し活貯金とお休みに恵まれて、会いたい現場全部叶いますように！',
       '新しい1年も「好き」の気持ちがいっぱい届いて、ペンライトが輝く毎日になりますように！',
       '来年のすべての移動とチケットが、胸の高鳴る最高のステージに繋がりますように！',
       '推しもあなたも笑顔あふれる2027年になりますように。来年も楽しく推し活しよう！'
@@ -518,16 +518,36 @@ function getTotalTrips() {
   return getValidCities().reduce((sum, c) => sum + Math.max(0, Number(c.count) || 0), 0);
 }
 
+function detectDefaultLang() {
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const qLang = (params.get('lang') || '').toLowerCase();
+    if (qLang === 'zh' || qLang === 'ja') return qLang;
+  } catch (_) {}
+
+  try {
+    const list = (Array.isArray(navigator.languages) && navigator.languages.length > 0)
+      ? navigator.languages
+      : [navigator.language || ''];
+    const normalized = list.map(l => String(l || '').toLowerCase()).filter(Boolean);
+    if (normalized[0] && normalized[0].startsWith('ja')) return 'ja';
+    if (normalized.some(l => l.startsWith('zh'))) return 'zh';
+  } catch (_) {}
+
+  return 'ja';
+}
+
 let demoIdx = 0;
 const userEditedFields = new Set();
+const initialLang = detectDefaultLang();
 
 const state = {
-  lang: 'zh',
-  ...structuredClone(DEMO_PRESETS.zh[0]),
+  lang: initialLang,
+  ...structuredClone(DEMO_PRESETS[initialLang][0]),
   cities: [{ name: '', count: 1 }],
-  coverSubtitle: I18N.zh.subPresetsOnline[Math.floor(Math.random() * I18N.zh.subPresetsOnline.length)],
-  fallbackTopOshiQuote: I18N.zh.topOshiQuotes[Math.floor(Math.random() * I18N.zh.topOshiQuotes.length)],
-  blessing: I18N.zh.blessings[Math.floor(Math.random() * I18N.zh.blessings.length)],
+  coverSubtitle: I18N[initialLang].subPresetsOnline[Math.floor(Math.random() * I18N[initialLang].subPresetsOnline.length)],
+  fallbackTopOshiQuote: I18N[initialLang].topOshiQuotes[Math.floor(Math.random() * I18N[initialLang].topOshiQuotes.length)],
+  blessing: I18N[initialLang].blessings[Math.floor(Math.random() * I18N[initialLang].blessings.length)],
   travelChoice: null,  // null = not yet chosen, 'yes' = went to live/travel, 'no' = online support
   newOshiChoice: null, // null = not yet chosen, 'yes' = has new oshi, 'no' = no new oshi
   enabled: {
