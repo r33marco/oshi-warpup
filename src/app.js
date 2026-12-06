@@ -765,8 +765,9 @@ function switchLanguage(newLang) {
     }
   });
   if (!userEditedFields.has('coverSubtitle')) {
-    state.coverSubtitle = pickRandomSubtitle(newLang);
+    state.coverSubtitle = pickRandomSubtitle(newLang, '', getTotalTrips() > 0);
   }
+  state.fallbackTopOshiQuote = pickRandomTopOshiQuote(newLang);
   state.blessing = pickRandomBlessing(newLang);
   refreshDemoImages();
   syncStaticLanguageUI();
@@ -969,6 +970,8 @@ function finishSplashAndPlay() {
 function startPlaybackTheater() {
   clearSplashTimers();
   hasVisitedTheater = true;
+  state.coverSubtitle = pickRandomSubtitle(state.lang, state.coverSubtitle, getTotalTrips() > 0);
+  state.fallbackTopOshiQuote = pickRandomTopOshiQuote(state.lang, state.fallbackTopOshiQuote);
   state.blessing = pickRandomBlessing(state.lang, state.blessing);
   const enabled = getEnabledSlides();
   state.activeSlideId = enabled[0].id;

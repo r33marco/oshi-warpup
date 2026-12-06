@@ -163,13 +163,25 @@ const I18N = {
     cSumOnlineTitle: '今年追星軌跡',
     cDemoTop: 'DEMO PHOTO · 返回訪談可換成你的本命照片',
     cDemoNew: 'DEMO PHOTO · 返回訪談可換成新推照片',
-    subPresets: [
+    subPresetsLive: [
       '這一年的每一次出發與手燈，\n都是寫給你的情書。',
       '荷包雖然瘦了一點，\n但心靈富足了一萬倍！',
       '跨越幾千公里的距離，\n只為親眼見你閃閃發光。',
-      '謝謝你在這一年，\n成為我每天努力生活的最大動力。',
+      '多謝你，\n伴我惶恐歲月中飄蕩',
       '每一場尖叫、每一滴眼淚，\n都是今年最值得珍藏的回憶。',
       '場燈暗下來的那一秒，\n所有辛苦都瞬間變得好值得。'
+    ],
+    subPresetsOnline: [
+      '距離從來不是問題，\n今年的每一次應援都是寫給你的情書。',
+      '多謝你，\n伴我惶恐歲月中飄蕩',
+      '隔著螢幕也能感受你的光芒，\n今年依然被你治癒了一整年。'
+    ],
+    topOshiQuotes: [
+      '謝謝你在這一年裡，一直帶給我滿滿的力量與快樂。',
+      '能夠在今年遇見閃閃發光的你，真的太幸福了！',
+      '無論接下來走到哪裡，我也會一直為你應援。',
+      '謝謝你一直這麼努力，你就是我今年最珍貴的寶藏。',
+      '新的一年也請健健康康、繼續閃耀吧！'
     ],
     blessings: [
       '願你新的一年抽票必中、場場神席，與推一起閃閃發光！',
@@ -343,13 +355,25 @@ const I18N = {
     cSumOnlineTitle: '今年の推し活スタイル',
     cDemoTop: 'DEMO PHOTO · 入力画面から推し写真に変更できます',
     cDemoNew: 'DEMO PHOTO · 入力画面から新規推しの写真に変更できます',
-    subPresets: [
+    subPresetsLive: [
       '今年の遠征もペンライトも、\nぜんぶ推しへのラブレター。',
       'お財布はちょっと軽くなったけど、\n心は一万倍くらい満たされた一年！',
       'どれくらい遠くても、\nステージで輝くあなたに会いに行った一年。',
-      '2026年、毎日がんばれたのは\nぜんぶ推しのおかげでした。',
+      'ありがとう、\nどんな日々も、そばで照らしてくれて。',
       '泣いて笑って叫んだすべての現場が、\n今年いちばんの宝物。',
       '客電が落ちるあの瞬間があるから、\nまた次の現場まで生きていける。'
+    ],
+    subPresetsOnline: [
+      '距離なんて関係ない、\n今年の応援すべてが推しへのラブレター。',
+      'ありがとう、\nどんな日々も、そばで照らしてくれて。',
+      '画面越しでも伝わる輝きに、\n今年もずっと癒やされた一年。'
+    ],
+    topOshiQuotes: [
+      'この一年、たくさんのパワーと笑顔をくれてありがとう。',
+      '今年キラキラ輝くあなたに出会えて、本当に幸せでした！',
+      'これからどこへ進んでも、ずっと応援し続けるよ。',
+      'いつも全力で頑張ってくれてありがとう、今年いちばんの宝物です。',
+      '新しい一年も健康で、あなたらしく輝き続けてね！'
     ],
     blessings: [
       '2027年も全公演当選＆神席祈願！推しと最高の景色が見られますように。',
@@ -466,8 +490,15 @@ function t(key) {
   return I18N[state.lang][key];
 }
 
-function pickRandomSubtitle(lang = state.lang, exclude = '') {
-  const presets = I18N[lang].subPresets;
+function pickRandomSubtitle(lang = state.lang, exclude = '', isLive = null) {
+  const useLive = isLive === null ? getTotalTrips() > 0 : !!isLive;
+  const presets = useLive ? I18N[lang].subPresetsLive : I18N[lang].subPresetsOnline;
+  const pool = presets.filter(s => s !== exclude);
+  return pool[Math.floor(Math.random() * pool.length)] || presets[0];
+}
+
+function pickRandomTopOshiQuote(lang = state.lang, exclude = '') {
+  const presets = I18N[lang].topOshiQuotes;
   const pool = presets.filter(s => s !== exclude);
   return pool[Math.floor(Math.random() * pool.length)] || presets[0];
 }
@@ -494,7 +525,8 @@ const state = {
   lang: 'zh',
   ...structuredClone(DEMO_PRESETS.zh[0]),
   cities: [{ name: '', count: 1 }],
-  coverSubtitle: I18N.zh.subPresets[Math.floor(Math.random() * I18N.zh.subPresets.length)],
+  coverSubtitle: I18N.zh.subPresetsOnline[Math.floor(Math.random() * I18N.zh.subPresetsOnline.length)],
+  fallbackTopOshiQuote: I18N.zh.topOshiQuotes[Math.floor(Math.random() * I18N.zh.topOshiQuotes.length)],
   blessing: I18N.zh.blessings[Math.floor(Math.random() * I18N.zh.blessings.length)],
   travelChoice: null,  // null = not yet chosen, 'yes' = went to live/travel, 'no' = online support
   newOshiChoice: null, // null = not yet chosen, 'yes' = has new oshi, 'no' = no new oshi

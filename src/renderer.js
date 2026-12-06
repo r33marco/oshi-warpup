@@ -682,7 +682,7 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
       ctx.fillStyle = pal.primary; ctx.font = `800 36px ${FONT}`;
       ctx.fillText(groupText, 92, 1304);
     }
-    const quoteText = (state.topOshiQuote || '').trim();
+    const quoteText = (state.topOshiQuote || '').trim() || state.fallbackTopOshiQuote || pickRandomTopOshiQuote();
     if (quoteText) {
       ctx.fillStyle = pal.muted; ctx.font = `600 38px ${FONT}`;
       drawWrappedText(ctx, `「${quoteText}」`, 92, groupText ? 1384 : 1336, 896, 58, 3);
