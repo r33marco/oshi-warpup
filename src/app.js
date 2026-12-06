@@ -327,7 +327,6 @@ function syncStaticLanguageUI() {
   document.documentElement.lang = state.lang === 'ja' ? 'ja' : 'zh-Hant';
   document.getElementById('hdrTitle').textContent = t('hdrTitle');
   document.getElementById('hdrSubtitle').textContent = t('hdrSubtitle');
-  document.getElementById('btnShuffleDemo').textContent = t('btnDemo');
   document.getElementById('btnHeaderQuickPlay').textContent = t('btnQuickPlay');
   document.getElementById('introHeading').textContent = t('introHeading');
   document.getElementById('introDesc').textContent = t('introDesc');
@@ -345,7 +344,11 @@ function syncStaticLanguageUI() {
   document.getElementById('holdIndicator').textContent = t('holdPaused');
   document.getElementById('btnReplay').textContent = t('btnReplay');
   document.getElementById('btnDownloadOne').textContent = t('btnDownloadOne');
-  document.getElementById('btnDownloadAll').textContent = t('btnDownloadAll');
+  document.getElementById('btnShareSlide').textContent = t('btnShareSlide');
+  document.getElementById('shareModalTitle').textContent = t('shareModalTitle');
+  document.getElementById('shareModalHint').textContent = t('shareModalHint');
+  document.getElementById('btnShareModalDownload').textContent = t('shareModalDownload');
+  document.getElementById('btnShareModalClose').textContent = t('shareModalClose');
   document.getElementById('exportStatus').textContent = isFinished ? t('statusDone') : t('statusHint');
 
   const th = t('themes');
@@ -818,9 +821,14 @@ function updateTheaterThemeUI() {
   document.getElementById('cinemaAmbientGlow').style.background = pal.isLight
     ? `radial-gradient(circle at 50% 18%, ${state.color}28 0%, transparent 58%), radial-gradient(circle at 50% 92%, ${state.color}22 0%, transparent 58%)`
     : `radial-gradient(circle at 50% 24%, ${state.color}55 0%, transparent 62%), radial-gradient(circle at 50% 92%, ${state.color}38 0%, transparent 56%)`;
-  const dlAll = document.getElementById('btnDownloadAll');
-  dlAll.style.background = state.color;
-  dlAll.style.color = pal.onPrimary;
+  const shareBtn = document.getElementById('btnShareSlide');
+  shareBtn.style.background = state.color;
+  shareBtn.style.color = pal.onPrimary;
+  const shareModalDl = document.getElementById('btnShareModalDownload');
+  if (shareModalDl) {
+    shareModalDl.style.background = state.color;
+    shareModalDl.style.color = pal.onPrimary;
+  }
   document.getElementById('playerAvatarDot').style.background = state.color;
   document.getElementById('styleBtnDot').style.background = state.color;
   document.querySelectorAll('.qtheme-btn').forEach(btn => {
@@ -1021,17 +1029,60 @@ function returnToForm() {
 }
 
 // =========================================================================
-// 6. HIGH-RES 1080x1920 PNG EXPORT & EVENTS
+// 6. HIGH-RES 1080x1920 PNG EXPORT, WEB SHARE & EVENTS
 // =========================================================================
-function downloadSlidePng(slideId, indexNum) {
+function renderSlideOffscreen(slideId) {
   const off = document.createElement('canvas');
   off.width = 1080; off.height = 1920;
   renderSlide(off.getContext('2d'), slideId, 1, 0);
+  return off;
+}
+
+function getSlideFileName(slideId, indexNum) {
+  return `oshi-wrapup-${state.year}-${String(indexNum).padStart(2, '0')}-${slideId}.png`;
+}
+
+function downloadSlidePng(slideId, indexNum) {
+  const off = renderSlideOffscreen(slideId);
   const link = document.createElement('a');
-  link.download = `oshi-wrapup-${state.year}-${String(indexNum).padStart(2, '0')}-${slideId}.png`;
+  link.download = getSlideFileName(slideId, indexNum);
   link.href = off.toDataURL('image/png');
   link.click();
 }
+
+function canvasToPngBlob(off) {
+  return new Promise((resolve) => {
+    if (off.toBlob) {
+      off.toBlob((blob) => resolve(blob), 'image/png');
+    } else {
+      resolve(null);
+    }
+  });
+}
+
+const shareFallbackModal = document.getElementById('shareFallbackModal');
+let shareFallbackMeta = { slideId: 'cover', indexNum: 1 };
+
+function openShareFallbackModal(dataUrl, slideId, indexNum) {
+  shareFallbackMeta = { slideId, indexNum };
+  document.getElementById('shareFallbackImg').src = dataUrl;
+  shareFallbackModal.classList.remove('hidden');
+}
+
+function closeShareFallbackModal() {
+  shareFallbackModal.classList.add('hidden');
+}
+
+document.getElementById('btnShareModalX').onclick = closeShareFallbackModal;
+document.getElementById('btnShareModalClose').onclick = closeShareFallbackModal;
+shareFallbackModal.addEventListener('click', (e) => {
+  if (e.target === shareFallbackModal) closeShareFallbackModal();
+});
+document.getElementById('btnShareModalDownload').onclick = () => {
+  downloadSlidePng(shareFallbackMeta.slideId, shareFallbackMeta.indexNum);
+  document.getElementById('exportStatus').textContent = t('statusExportOne')(shareFallbackMeta.indexNum);
+  closeShareFallbackModal();
+};
 
 document.getElementById('btnDownloadOne').onclick = () => {
   const enabled = getEnabledSlides();
@@ -1040,15 +1091,47 @@ document.getElementById('btnDownloadOne').onclick = () => {
   document.getElementById('exportStatus').textContent = t('statusExportOne')(idx + 1);
 };
 
-document.getElementById('btnDownloadAll').onclick = async () => {
+document.getElementById('btnShareSlide').onclick = async () => {
   const enabled = getEnabledSlides();
+  const idx = enabled.findIndex(s => s.id === state.activeSlideId);
+  const slideId = state.activeSlideId;
+  const indexNum = idx + 1;
   const statusEl = document.getElementById('exportStatus');
-  for (let i = 0; i < enabled.length; i++) {
-    statusEl.textContent = t('statusExporting')(i + 1, enabled.length);
-    downloadSlidePng(enabled[i].id, i + 1);
-    await new Promise(r => setTimeout(r, 260));
+
+  // Auto-pause playback so the active slide stays put while sharing
+  if (isPlaying) {
+    isPlaying = false;
+    updatePlayPauseButton();
   }
-  statusEl.textContent = t('statusExportAll')(enabled.length);
+
+  statusEl.textContent = t('statusSharing');
+  const off = renderSlideOffscreen(slideId);
+  const fileName = getSlideFileName(slideId, indexNum);
+
+  try {
+    const blob = await canvasToPngBlob(off);
+    if (blob && typeof File === 'function' && navigator.share) {
+      const file = new File([blob], fileName, { type: 'image/png' });
+      const canShareFiles = typeof navigator.canShare === 'function'
+        ? navigator.canShare({ files: [file] })
+        : false;
+      if (canShareFiles) {
+        // Share pure image file only (omitting url ensures max compatibility across iOS/WhatsApp/X/IG)
+        await navigator.share({ files: [file] });
+        statusEl.textContent = t('statusShared');
+        return;
+      }
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      statusEl.textContent = isFinished ? t('statusDone') : t('statusHint');
+      return;
+    }
+  }
+
+  // Graceful fallback for desktop browsers or restricted in-app webviews
+  statusEl.textContent = t('statusShareFallback');
+  openShareFallbackModal(off.toDataURL('image/png'), slideId, indexNum);
 };
 
 document.querySelectorAll('.lang-btn, .lang-theater-btn').forEach(btn => {
@@ -1068,20 +1151,6 @@ document.getElementById('theaterCustomColor').oninput = (e) => {
   refreshDemoImages();
   renderTheaterColorSwatches();
   updateTheaterThemeUI();
-};
-
-document.getElementById('btnShuffleDemo').onclick = () => {
-  const list = DEMO_PRESETS[state.lang];
-  demoIdx = (demoIdx + 1) % list.length;
-  userEditedFields.clear();
-  Object.assign(state, structuredClone(list[demoIdx]));
-  state.travelChoice = 'yes';
-  state.enabled.travel = true;
-  state.coverSubtitle = pickRandomSubtitle(state.lang, state.coverSubtitle);
-  state.blessing = pickRandomBlessing(state.lang, state.blessing);
-  refreshDemoImages();
-  syncStaticLanguageUI();
-  renderAllFormSections();
 };
 
 document.getElementById('btnStartInterview').onclick = () => goToFormStep(1);
@@ -1140,6 +1209,7 @@ touchLayer.addEventListener('pointerleave', (e) => releasePointer(e, false));
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !cropModal.classList.contains('hidden')) { closeCropModal(); return; }
+  if (e.key === 'Escape' && !shareFallbackModal.classList.contains('hidden')) { closeShareFallbackModal(); return; }
   if (document.getElementById('stagePlayer').classList.contains('hidden')) return;
   if (e.key === 'ArrowRight') stepSlide(1);
   else if (e.key === 'ArrowLeft') stepSlide(-1);

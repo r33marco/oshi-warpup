@@ -30,9 +30,6 @@
             <button type="button" data-lang="zh" class="lang-btn px-2 py-1 rounded-md font-semibold transition cursor-pointer">繁中</button>
             <button type="button" data-lang="ja" class="lang-btn px-2 py-1 rounded-md font-semibold transition cursor-pointer">日本語</button>
           </div>
-          <button id="btnShuffleDemo" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]/80 hover:bg-[var(--accent)] transition font-medium cursor-pointer">
-            換組示範
-          </button>
           <button id="btnHeaderQuickPlay" type="button" class="hidden text-xs px-2.5 py-1.5 rounded-lg step-btn-primary font-bold hover:opacity-90 transition cursor-pointer">
             ▶ 播放
           </button>
@@ -214,8 +211,8 @@
               <button id="btnDownloadOne" type="button" class="py-2 px-2 rounded-xl theater-glass font-semibold text-xs transition cursor-pointer">
                 下載此頁
               </button>
-              <button id="btnDownloadAll" type="button" class="py-2 px-2 rounded-xl text-white font-bold text-xs transition cursor-pointer shadow-lg hover:opacity-92" style="background:#FF3B7F;">
-                下載全部
+              <button id="btnShareSlide" type="button" class="py-2 px-2 rounded-xl text-white font-bold text-xs transition cursor-pointer shadow-lg hover:opacity-92" style="background:#FF3B7F;">
+                ↗ 分享此頁
               </button>
             </div>
           </div>
@@ -283,6 +280,28 @@
       <div class="px-4 py-3 border-t border-[var(--border)] flex items-center justify-end gap-2 bg-[var(--card)]">
         <button id="btnCropCancel" type="button" class="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs font-semibold cursor-pointer">取消</button>
         <button id="btnCropApply" type="button" class="px-5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 cursor-pointer">✓ 套用構圖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- SHARE / LONG-PRESS SAVE FALLBACK MODAL                                  -->
+  <!-- ======================================================================= -->
+  <div id="shareFallbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-xs rounded-2xl border border-white/15 bg-[#16161d] text-white shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
+        <h3 id="shareModalTitle" class="text-sm font-bold truncate">儲存或分享此頁 Story</h3>
+        <button id="btnShareModalX" type="button" class="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-sm cursor-pointer shrink-0">✕</button>
+      </div>
+      <div class="p-4 flex flex-col items-center gap-3 overflow-y-auto">
+        <img id="shareFallbackImg" alt="Story PNG Preview" class="w-auto max-h-[54vh] aspect-[9/16] rounded-xl shadow-lg border border-white/15 object-contain" />
+        <p id="shareModalHint" class="text-xs text-white/75 text-center leading-relaxed">
+          手機可長按圖片儲存至相簿再分享至 IG Story／X／WhatsApp
+        </p>
+      </div>
+      <div class="px-4 py-3 border-t border-white/10 flex items-center gap-2">
+        <button id="btnShareModalClose" type="button" class="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer transition">關閉</button>
+        <button id="btnShareModalDownload" type="button" class="flex-1 py-2 px-3 rounded-xl text-white text-xs font-bold hover:opacity-92 cursor-pointer transition" style="background:#FF3B7F;">直接下載 PNG</button>
       </div>
     </div>
   </div>

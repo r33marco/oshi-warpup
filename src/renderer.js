@@ -789,10 +789,8 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     const pYear = easeOutBack(subT(tVal, 0.16, 0.62));
     const pMsg = easeOutCubic(subT(tVal, 0.34, 0.82));
 
-    drawPill(ctx, t('cBlessingPill')(state.year), 92, 265, pal.primary, pal.onPrimary, 30);
-
     const cx = W / 2;
-    const cardX = 92, cardY = 385, cardW = 896, cardH = 1120;
+    const cardX = 92, cardY = 360, cardW = 896, cardH = 1160;
 
     // Soft atmospheric Oshi glow behind the card
     ctx.save();
@@ -802,7 +800,7 @@ function renderSlide(ctx, slideId, tVal = 1, livePhase = 0) {
     aura.addColorStop(0.55, pal.accent);
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = aura;
-    ctx.fillRect(0, 220, W, 1320);
+    ctx.fillRect(0, 210, W, 1360);
     ctx.restore();
 
     // Main Collectible 2027 Blessing Card
