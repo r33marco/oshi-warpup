@@ -51,8 +51,13 @@ const I18N = {
     statusShareFallback: '目前瀏覽器不支援直接分享，可長按圖片儲存或點擊下載',
     shareModalTitle: '儲存或分享此頁 Story',
     shareModalHint: '手機可長按圖片儲存至相簿再分享至 IG Story／X／WhatsApp',
+    shareModalCopy: '複製分享文案',
+    shareModalCopied: '✓ 已複製文案！',
     shareModalDownload: '直接下載 PNG',
     shareModalClose: '關閉',
+    shareText: (y, url) => url
+      ? `我的 ${y} 推し活年度回顧！一起來玩吧 ✨\n${url}\n#OshiWrapUp${y} #推し活`
+      : `我的 ${y} 推し活年度回顧！一起來玩吧 ✨\n#OshiWrapUp${y} #推し活`,
     // Form Questions (5 streamlined steps)
     q1Title: '我們應該怎麼稱呼你？',
     q1Name: '你的暱稱（會出現在封面與結尾簽名）',
@@ -226,8 +231,13 @@ const I18N = {
     statusShareFallback: '直接シェア未対応のため、画像を長押し保存またはダウンロードできます',
     shareModalTitle: 'この1枚を保存・シェア',
     shareModalHint: 'スマホは画像を長押しして写真に保存後、IGストーリーやXへシェアできます',
+    shareModalCopy: 'シェア用テキストをコピー',
+    shareModalCopied: '✓ コピーしました！',
     shareModalDownload: 'PNGをダウンロード',
     shareModalClose: '閉じる',
+    shareText: (y, url) => url
+      ? `わたしの ${y} 年推し活ふりかえり！いっしょに遊ぼう ✨\n${url}\n#OshiWrapUp${y} #推し活`
+      : `わたしの ${y} 年推し活ふりかえり！いっしょに遊ぼう ✨\n#OshiWrapUp${y} #推し活`,
     // Form Questions (5 streamlined steps)
     q1Title: 'あなたの呼び方を教えて！',
     q1Name: 'ニックネーム（表紙やまとめカードに表示されます）',

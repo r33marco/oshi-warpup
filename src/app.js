@@ -347,6 +347,7 @@ function syncStaticLanguageUI() {
   document.getElementById('btnShareSlide').textContent = t('btnShareSlide');
   document.getElementById('shareModalTitle').textContent = t('shareModalTitle');
   document.getElementById('shareModalHint').textContent = t('shareModalHint');
+  document.getElementById('btnShareModalCopy').textContent = t('shareModalCopy');
   document.getElementById('btnShareModalDownload').textContent = t('shareModalDownload');
   document.getElementById('btnShareModalClose').textContent = t('shareModalClose');
   document.getElementById('exportStatus').textContent = isFinished ? t('statusDone') : t('statusHint');
@@ -1060,12 +1061,26 @@ function canvasToPngBlob(off) {
   });
 }
 
+function getLiveAppUrl() {
+  try {
+    if (window.location && /^https?:$/i.test(window.location.protocol)) {
+      return window.location.href.split('#')[0].split('?')[0];
+    }
+  } catch (_) {}
+  return '';
+}
+
+function getShareCaption() {
+  return t('shareText')(state.year, getLiveAppUrl());
+}
+
 const shareFallbackModal = document.getElementById('shareFallbackModal');
 let shareFallbackMeta = { slideId: 'cover', indexNum: 1 };
 
 function openShareFallbackModal(dataUrl, slideId, indexNum) {
   shareFallbackMeta = { slideId, indexNum };
   document.getElementById('shareFallbackImg').src = dataUrl;
+  document.getElementById('btnShareModalCopy').textContent = t('shareModalCopy');
   shareFallbackModal.classList.remove('hidden');
 }
 
@@ -1078,6 +1093,26 @@ document.getElementById('btnShareModalClose').onclick = closeShareFallbackModal;
 shareFallbackModal.addEventListener('click', (e) => {
   if (e.target === shareFallbackModal) closeShareFallbackModal();
 });
+document.getElementById('btnShareModalCopy').onclick = async () => {
+  const btn = document.getElementById('btnShareModalCopy');
+  const caption = getShareCaption();
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(caption);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = caption;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    btn.textContent = t('shareModalCopied');
+    setTimeout(() => { btn.textContent = t('shareModalCopy'); }, 1800);
+  } catch (_) {}
+};
 document.getElementById('btnShareModalDownload').onclick = () => {
   downloadSlidePng(shareFallbackMeta.slideId, shareFallbackMeta.indexNum);
   document.getElementById('exportStatus').textContent = t('statusExportOne')(shareFallbackMeta.indexNum);
@@ -1107,16 +1142,20 @@ document.getElementById('btnShareSlide').onclick = async () => {
   statusEl.textContent = t('statusSharing');
   const off = renderSlideOffscreen(slideId);
   const fileName = getSlideFileName(slideId, indexNum);
+  const shareCaption = getShareCaption();
 
   try {
     const blob = await canvasToPngBlob(off);
     if (blob && typeof File === 'function' && navigator.share) {
       const file = new File([blob], fileName, { type: 'image/png' });
-      const canShareFiles = typeof navigator.canShare === 'function'
-        ? navigator.canShare({ files: [file] })
-        : false;
-      if (canShareFiles) {
-        // Share pure image file only (omitting url ensures max compatibility across iOS/WhatsApp/X/IG)
+      const canShare = typeof navigator.canShare === 'function';
+      if (canShare && navigator.canShare({ files: [file], text: shareCaption })) {
+        // Embed URL inside text (never separate url field) so iOS keeps the PNG attached
+        await navigator.share({ files: [file], text: shareCaption });
+        statusEl.textContent = t('statusShared');
+        return;
+      }
+      if (canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file] });
         statusEl.textContent = t('statusShared');
         return;
